@@ -1,0 +1,107 @@
+[
+  {
+    "id": "bamboo_rain_night",
+    "name": "夏夜竹林聽雨與蛙鳴",
+    "description": "細雨微風穿過幽靜竹林，樹蛙與蟋蟀環繞耳畔，竹筒清響與風鈴點綴其間。",
+    "environmentId": "bamboo_grove",
+    "climate": { "tempC": 21, "humidity": 78 },
+    "weathers": [
+      { "id": "light_drizzle", "intensity": 42 },
+      { "id": "gentle_breeze", "intensity": 36 }
+    ],
+    "emitters": [
+      { "soundId": "tree_frog", "pos": { "x": -5.5, "y": 1.2, "z": 4.5 }, "volume": 0.72, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "cricket_chirp", "pos": { "x": 5.2, "y": 0.3, "z": 3.8 }, "volume": 0.66, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "bamboo_clack", "pos": { "x": 4.2, "y": 0.6, "z": -4.2 }, "volume": 0.78, "motion": { "pattern": "static", "speed": 0, "radius": 1, "elevAmp": 0 } },
+      { "soundId": "wind_chime", "pos": { "x": -3.0, "y": 2.5, "z": -3.0 }, "volume": 0.64, "motion": { "pattern": "static", "speed": 0, "radius": 1, "elevAmp": 0.2 } },
+      { "soundId": "babbling_brook", "pos": { "x": -9.0, "y": 0.0, "z": -2.0 }, "volume": 0.65, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "distant_flute", "pos": { "x": 14.0, "y": 3.5, "z": -12.0 }, "volume": 0.56, "motion": { "pattern": "static", "speed": 0, "radius": 3, "elevAmp": 0 } }
+    ]
+  },
+  {
+    "id": "alpine_storm_eagle",
+    "name": "高山峽谷雷雨與盤旋蒼鷹",
+    "description": "體驗峽谷長延遲雙耳迴響與雷聲，頭頂高空蒼鷹盤旋帶來 3D 仰角與都普勒頻偏。",
+    "environmentId": "alpine_valley",
+    "climate": { "tempC": 9, "humidity": 58 },
+    "weathers": [
+      { "id": "thunderstorm", "intensity": 55 },
+      { "id": "gale_wind", "intensity": 38 }
+    ],
+    "emitters": [
+      { "soundId": "eagle_screech", "pos": { "x": 0, "y": 16, "z": -16 }, "volume": 0.82, "motion": { "pattern": "circular_orbit", "speed": 15, "radius": 20, "elevAmp": 3.5 } },
+      { "soundId": "waterfall_roar", "pos": { "x": 18, "y": 4, "z": -18 }, "volume": 0.74, "motion": { "pattern": "static", "speed": 0, "radius": 3, "elevAmp": 0 } },
+      { "soundId": "rolling_boulders", "pos": { "x": -14, "y": 7, "z": -10 }, "volume": 0.68, "motion": { "pattern": "ping_pong", "speed": 6, "radius": 11, "elevAmp": 1.2 } },
+      { "soundId": "wolf_howl", "pos": { "x": -20, "y": 2, "z": 18 }, "volume": 0.72, "motion": { "pattern": "static", "speed": 0, "radius": 5, "elevAmp": 0 } }
+    ]
+  },
+  {
+    "id": "rocky_coast_plane",
+    "name": "礁岩海岸海浪與低空螺旋槳機",
+    "description": "海浪拍打單側海崖，海鷗與航標浮筒鐘鳴響，低空螺旋槳飛機高速掠過展現強烈都普勒效應。",
+    "environmentId": "rocky_coast",
+    "climate": { "tempC": 20, "humidity": 78 },
+    "weathers": [
+      { "id": "ocean_surf", "intensity": 68 },
+      { "id": "gentle_breeze", "intensity": 44 }
+    ],
+    "emitters": [
+      { "soundId": "propeller_plane", "pos": { "x": -28, "y": 19, "z": -6 }, "volume": 0.85, "motion": { "pattern": "linear_loop", "speed": 36, "radius": 40, "elevAmp": 1.2 } },
+      { "soundId": "seagull_cry", "pos": { "x": -10, "y": 11, "z": -10 }, "volume": 0.72, "motion": { "pattern": "circular_orbit", "speed": 7.5, "radius": 14, "elevAmp": 2.2 } },
+      { "soundId": "sailing_boat_bell", "pos": { "x": 14, "y": 0.8, "z": -14 }, "volume": 0.72, "motion": { "pattern": "ping_pong", "speed": 1.5, "radius": 4, "elevAmp": 0.5 } },
+      { "soundId": "footsteps_gravel", "pos": { "x": -6, "y": 0.2, "z": 5 }, "volume": 0.55, "motion": { "pattern": "ping_pong", "speed": 1.6, "radius": 8, "elevAmp": 0 } }
+    ]
+  },
+  {
+    "id": "limestone_cave_echo",
+    "name": "鐘乳石洞穴水滴與蝙蝠回聲",
+    "description": "極長濕潤岩壁混響空間，8 字飛行的蝙蝠聲納與多點水滴塑造立體地下洞穴。",
+    "environmentId": "limestone_cave",
+    "climate": { "tempC": 14, "humidity": 92 },
+    "weathers": [
+      { "id": "mountain_mist", "intensity": 28 }
+    ],
+    "emitters": [
+      { "soundId": "bat_echolocate", "pos": { "x": 0, "y": 6.5, "z": -4 }, "volume": 0.65, "motion": { "pattern": "figure_eight", "speed": 9.5, "radius": 9, "elevAmp": 2.0 } },
+      { "soundId": "cave_water_drip", "pos": { "x": 5, "y": 4.2, "z": 3.5 }, "volume": 0.76, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "cave_water_drip", "pos": { "x": -7, "y": 5.5, "z": -6 }, "volume": 0.64, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "waterfall_roar", "pos": { "x": 18, "y": 2.5, "z": -18 }, "volume": 0.54, "motion": { "pattern": "static", "speed": 0, "radius": 3, "elevAmp": 0 } }
+    ]
+  },
+  {
+    "id": "snowy_camp_train",
+    "name": "雪夜松林營火與遠處列車",
+    "description": "低溫乾冷雪地強力吸音，身旁營火溫暖劈啪，遠處列車呼嘯而過帶來鮮明都普勒。",
+    "environmentId": "snowy_pine_ridge",
+    "climate": { "tempC": -6, "humidity": 38 },
+    "weathers": [
+      { "id": "soft_snowfall", "intensity": 72 },
+      { "id": "gentle_breeze", "intensity": 25 }
+    ],
+    "emitters": [
+      { "soundId": "campfire_crackle", "pos": { "x": 2.2, "y": 0.4, "z": 2.8 }, "volume": 0.82, "motion": { "pattern": "static", "speed": 0, "radius": 1, "elevAmp": 0 } },
+      { "soundId": "passing_train", "pos": { "x": -25, "y": 1.0, "z": -14 }, "volume": 0.84, "motion": { "pattern": "linear_loop", "speed": 28, "radius": 34, "elevAmp": 0 } },
+      { "soundId": "owl_hoot", "pos": { "x": -11, "y": 8.5, "z": 7 }, "volume": 0.72, "motion": { "pattern": "static", "speed": 0, "radius": 5, "elevAmp": 0.8 } },
+      { "soundId": "wolf_howl", "pos": { "x": 20, "y": 2.5, "z": 18 }, "volume": 0.66, "motion": { "pattern": "static", "speed": 0, "radius": 6, "elevAmp": 0 } }
+    ]
+  },
+  {
+    "id": "rainforest_dawn",
+    "name": "熱帶雨林驟雨百鳥齊鳴",
+    "description": "高溫高濕密林中，夜鶯、啄木鳥、樹蛙、牛蛙與遊蕩昆蟲構成生機盎然的 3D 生態圈。",
+    "environmentId": "tropical_rainforest",
+    "climate": { "tempC": 29, "humidity": 90 },
+    "weathers": [
+      { "id": "heavy_downpour", "intensity": 36 },
+      { "id": "heat_haze_hum", "intensity": 24 }
+    ],
+    "emitters": [
+      { "soundId": "nightingale_song", "pos": { "x": 7, "y": 6, "z": -6 }, "volume": 0.78, "motion": { "pattern": "static", "speed": 0, "radius": 4, "elevAmp": 0.5 } },
+      { "soundId": "woodpecker_tap", "pos": { "x": -9, "y": 7, "z": 3 }, "volume": 0.74, "motion": { "pattern": "static", "speed": 0, "radius": 3, "elevAmp": 0.2 } },
+      { "soundId": "tree_frog", "pos": { "x": -4, "y": 1.5, "z": 5 }, "volume": 0.68, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "bullfrog_croak", "pos": { "x": 8, "y": 0.2, "z": 8 }, "volume": 0.70, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } },
+      { "soundId": "evening_beetle", "pos": { "x": 3, "y": 2.8, "z": -2 }, "volume": 0.58, "motion": { "pattern": "circular_orbit", "speed": 5.0, "radius": 6, "elevAmp": 1.0 } },
+      { "soundId": "babbling_brook", "pos": { "x": -7, "y": 0.0, "z": -4 }, "volume": 0.66, "motion": { "pattern": "static", "speed": 0, "radius": 2, "elevAmp": 0 } }
+    ]
+  }
+]

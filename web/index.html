@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BGMSimulation — 3D 雙聲道立體聲環境音模擬工作室</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">🎧</span>
+        <div>
+          <div class="brand-title">BGMSimulation <span class="brand-tag">3D Binaural Studio</span></div>
+          <div class="brand-sub" id="statusLine">建議佩戴耳機以體驗 HRTF 雙耳立體聲空間定位與都普勒效應</div>
+        </div>
+      </div>
+
+      <div class="transport-group">
+        <button id="btnPlay" class="btn btn-primary">▶ 啟動音訊引擎</button>
+        <label class="top-slider" title="總音量">
+          <span>🔊</span>
+          <input id="masterVol" type="range" min="0" max="130" value="85" />
+        </label>
+        <canvas id="vuCanvas" width="108" height="24" title="即時立體聲 L/R 電平表"></canvas>
+        <button id="btnRecord" class="btn btn-rec">⏺ 錄製 WAV</button>
+      </div>
+
+      <div class="scene-actions">
+        <select id="presetSelect" title="載入預設或已存場景"></select>
+        <button id="btnSaveScene" class="btn">💾 儲存場景</button>
+      </div>
+
+      <div class="random-bar">
+        <button id="btnRandFull" class="btn btn-accent" title="一鍵隨機生成地形、天氣、氣候與生態物件">🎲 隨機全場景</button>
+        <button id="btnRandEnv" class="btn" title="保留目前物件，只隨機切換地形">🏔️ 隨機地形</button>
+        <button id="btnRandWeather" class="btn" title="隨機天氣與溫溼度">🌦️ 隨機天氣</button>
+        <button id="btnRandObjects" class="btn" title="依目前地形生態一鍵生成 5~7 個發聲物件">🐦 生態物件</button>
+        <button id="btnShufflePos" class="btn" title="保留現有物件，隨機散佈 3D 座標與移動軌跡">🔀 隨機位置</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar-left">
+        <nav class="tab-bar">
+          <button class="tab-btn active" data-tab="sounds">物件 <span class="count-pill" id="cntSounds">62</span></button>
+          <button class="tab-btn" data-tab="env">地形 <span class="count-pill" id="cntEnvs">12</span></button>
+          <button class="tab-btn" data-tab="weather">天氣 <span class="count-pill" id="cntWeathers">0</span></button>
+          <button class="tab-btn" data-tab="music">音樂 <span class="count-pill" id="cntMusic">OFF</span></button>
+          <button class="tab-btn" data-tab="db">資料</button>
+        </nav>
+
+        <!-- Tab 1: Sound Objects -->
+        <section class="tab-panel active" id="tab-sounds">
+          <div class="panel-tools">
+            <input id="soundSearch" type="search" placeholder="搜尋鳥鳴、蛙叫、飛機、風鈴..." />
+            <div class="chip-row" id="soundCatChips">
+              <button class="chip active" data-cat="all">全部</button>
+              <button class="chip" data-cat="bird">鳥類</button>
+              <button class="chip" data-cat="insect">蟲鳴</button>
+              <button class="chip" data-cat="wildlife">野生兩棲</button>
+              <button class="chip" data-cat="nature">水域自然</button>
+              <button class="chip" data-cat="human_moving">人文移動</button>
+            </div>
+            <div class="inline-actions">
+              <button id="btnAddRandomOne" class="btn btn-sm">+ 隨機加 1 個物件</button>
+              <button id="btnRandChaos" class="btn btn-sm">🌀 跨界隨機 6 物件</button>
+            </div>
+          </div>
+          <div class="scroll-list" id="soundCatalogList"></div>
+        </section>
+
+        <!-- Tab 2: Environment & Climate -->
+        <section class="tab-panel" id="tab-env">
+          <div class="climate-box">
+            <div class="insp-title">溫溼度與空間聲學物理</div>
+            <label class="slider-row"><span>溫度 (°C)</span><input id="climateTemp" type="range" min="-20" max="45" step="1" value="20" /><b id="climateTempVal">20°C</b></label>
+            <label class="slider-row"><span>相對溼度 (%)</span><input id="climateHum" type="range" min="5" max="100" step="1" value="65" /><b id="climateHumVal">65%</b></label>
+            <label class="slider-row"><span>地形混響量</span><input id="reverbMix" type="range" min="0" max="200" step="5" value="100" /><b id="reverbMixVal">100%</b></label>
+            <label class="slider-row"><span>都普勒強度</span><input id="dopplerScale" type="range" min="0" max="300" step="10" value="100" /><b id="dopplerScaleVal">1.0x</b></label>
+            <label class="select-row">
+              <span>空間定位模式</span>
+              <select id="panningModel">
+                <option value="HRTF" selected>HRTF 雙耳立體聲 (耳機推薦)</option>
+                <option value="equalpower">Equal-Power 立體聲 (喇叭)</option>
+              </select>
+            </label>
+            <label class="weather-toggle"><input id="envBedEnabled" type="checkbox" /> <span>🔊 啟用地形內建環境底音 (預設關閉)</span></label>
+            <label class="slider-row" id="envBedGainRow"><span>底音音量</span><input id="envBedGain" type="range" min="0" max="150" step="5" value="100" disabled /><b id="envBedGainVal">100%</b></label>
+            <label class="weather-toggle"><input id="envBindWeather" type="checkbox" /> <span>🔗 切換地形時自動連動推薦天氣</span></label>
+
+            <div class="acoustics-stats" id="acousticsStats">
+              <div>音速: <b id="statC">343.4 m/s</b></div>
+              <div>4kHz 空氣吸收: <b id="statAbs">-- dB/100m</b></div>
+              <div>預延遲: <b id="statPre">-- ms</b></div>
+            </div>
+            <div class="ir-wrap">
+              <div class="ir-caption">地形脈衝響應 (IR) 低/中/高頻衰減曲線</div>
+              <canvas id="irCanvas" width="310" height="86"></canvas>
+            </div>
+          </div>
+          <div class="scroll-list" id="envGrid"></div>
+        </section>
+
+        <!-- Tab 3: Weather Mixer -->
+        <section class="tab-panel" id="tab-weather">
+          <div class="panel-tools row-between">
+            <span class="hint-sm">可同時疊加多種天氣並獨立調整強度</span>
+            <button id="btnClearWeathers" class="btn btn-sm">全部關閉</button>
+          </div>
+          <div class="scroll-list" id="weatherMixerList"></div>
+        </section>
+
+        <!-- Tab 4: Low-Token Database & Extensibility -->
+        <section class="tab-panel" id="tab-db">
+          <div class="scroll-list db-panel">
+            <div class="insp-group" id="systemProfileCard">
+              <div class="insp-title">⚙️ 系統硬體自動配置 (Auto-Config)</div>
+              <div class="hint-sm" id="sysHwSummary">偵測本機規格中...</div>
+              <label class="select-row">
+                <span>效能配置</span>
+                <select id="perfTierSelect">
+                  <option value="auto">自動依硬體偵測 (Auto)</option>
+                  <option value="high">高效能模式 (High / DPR 2.0)</option>
+                  <option value="balanced">平衡模式 (Balanced / DPR 1.5)</option>
+                  <option value="lite">輕量省電 (Lite / DPR 1.0)</option>
+                </select>
+              </label>
+              <div class="hint-sm" id="sysDataDir">資料目錄：--</div>
+            </div>
+
+            <div class="insp-group">
+              <div class="insp-title">精簡資料庫索引 (Low-Token Manifest)</div>
+              <pre id="dbManifestBox" class="code-box">載入中...</pre>
+            </div>
+
+            <div class="insp-group">
+              <div class="insp-title">快速擴充新發聲物件 (寫入 JSON + SQLite)</div>
+              <form id="addSoundForm" class="db-form">
+                <input id="newSoundId" type="text" placeholder="英文 ID (例: peacock_call)" required />
+                <input id="newSoundName" type="text" placeholder="中文名稱 (例: 孔雀鳴叫)" required />
+                <select id="newSoundCat">
+                  <option value="bird">bird (鳥類)</option>
+                  <option value="insect">insect (蟲鳴)</option>
+                  <option value="wildlife">wildlife (野生兩棲)</option>
+                  <option value="nature">nature (水域自然)</option>
+                  <option value="human_moving">human_moving (人文移動)</option>
+                </select>
+                <select id="newSoundArch">
+                  <option value="bird_chirp">bird_chirp (鳥鳴調頻)</option>
+                  <option value="insect_stridulation">insect_stridulation (蟲鳴脈衝)</option>
+                  <option value="insect_wingbuzz">insect_wingbuzz (振翅嗡鳴)</option>
+                  <option value="amphibian_croak">amphibian_croak (兩棲蛙鳴)</option>
+                  <option value="wildlife_call">wildlife_call (野獸嚎叫)</option>
+                  <option value="wood_impact">wood_impact (木石敲擊)</option>
+                  <option value="water_texture">water_texture (水流滴答)</option>
+                  <option value="fire_foliage">fire_foliage (火焰樹葉)</option>
+                  <option value="metallic_bell">metallic_bell (金屬鐘鈴)</option>
+                  <option value="vehicle_motion">vehicle_motion (交通載具)</option>
+                  <option value="melodic_wind">melodic_wind (竹笛管樂)</option>
+                  <option value="siren_horn">siren_horn (警笛與霧角)</option>
+                  <option value="plucked_resonance">plucked_resonance (頌缽古箏木魚)</option>
+                </select>
+                <input id="newSoundFreq" type="number" min="60" max="8000" value="1800" placeholder="基頻 Hz" />
+                <button type="submit" class="btn btn-primary btn-sm">+ 新增至資料庫</button>
+              </form>
+              <div id="dbFormStatus" class="hint-sm"></div>
+            </div>
+
+            <div class="insp-group">
+              <div class="insp-title">場景 JSON 匯出 / 匯入</div>
+              <div class="inline-actions">
+                <button id="btnExportScene" class="btn btn-sm">📤 匯出目前場景 JSON</button>
+                <label class="btn btn-sm file-btn">📥 匯入場景 JSON<input id="importSceneFile" type="file" accept=".json" hidden /></label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 5: Embedded Music & Live Capture Reverb Deck -->
+        <section class="tab-panel" id="tab-music">
+          <div class="scroll-list music-panel">
+            <div class="insp-group">
+              <div class="insp-title">即時音樂擷取 (Live Audio Capture)</div>
+              <div id="musicStatusText" class="music-status-badge">待機中 — 選擇上方擷取或下方歌單</div>
+              <div class="inline-actions">
+                <button id="btnCaptureDisplay" type="button" class="btn btn-primary btn-sm">📡 擷取分頁 / 系統音樂</button>
+                <button id="btnStopCapture" type="button" class="btn btn-sm" hidden>⏹ 停止擷取</button>
+              </div>
+              <div class="device-capture-row">
+                <select id="audioInputSelect" title="選擇音訊輸入裝置 / 虛擬音源線"></select>
+                <button id="btnRefreshDevices" type="button" class="btn btn-sm" title="重新整理音訊輸入裝置">🔄</button>
+                <button id="btnCaptureDevice" type="button" class="btn btn-sm">🎙️ 連線</button>
+              </div>
+              <div class="hint-sm tip-box">
+                💡 <b>防回授建議</b>：聽 YouTube / Spotify 網頁版時，點擊「擷取分頁」並勾選「同時分享音訊」，系統會自動靜音原分頁，立即體驗純淨地形混響！桌面播放器建議使用虛擬音源線或下方本地歌單。
+              </div>
+            </div>
+
+            <div class="insp-group">
+              <div class="insp-title">音樂混響與 3D 空間設定</div>
+              <div class="inline-actions">
+                <button id="btnMusicStereo" type="button" class="btn btn-sm active">🎧 立體聲混響</button>
+                <button id="btnMusicSpatial" type="button" class="btn btn-sm">📍 3D 虛擬音箱</button>
+              </div>
+              <label class="slider-row"><span>音樂音量</span><input id="musicVol" type="range" min="0" max="150" value="75" /><b id="musicVolVal">75%</b></label>
+              <label class="slider-row"><span>原音乾聲</span><input id="musicDry" type="range" min="0" max="120" value="85" /><b id="musicDryVal">85%</b></label>
+              <label class="slider-row"><span>地形混響量</span><input id="musicWet" type="range" min="0" max="200" value="70" /><b id="musicWetVal">70%</b></label>
+              <label class="slider-row" id="musicVirtualDistRow"><span>空氣吸收距離</span><input id="musicVirtualDist" type="range" min="0" max="40" step="0.5" value="4" /><b id="musicVirtualDistVal">4.0m</b></label>
+              <label class="weather-toggle"><input id="musicWetOnly" type="checkbox" /> <span>僅輸出純混響濕聲 (Wet-Only)</span></label>
+
+              <div id="musicSpeakerCoords" class="speaker-coords" hidden>
+                <div class="hint-sm">可直接於中央畫布拖曳「🎵 音樂音箱」調整 3D 位置</div>
+                <label class="slider-row"><span>音箱 X</span><input id="spkX" type="range" min="-45" max="45" step="0.5" value="0" /><b id="spkXVal">0.0m</b></label>
+                <label class="slider-row"><span>音箱 Y</span><input id="spkY" type="range" min="-5" max="30" step="0.5" value="1.6" /><b id="spkYVal">1.6m</b></label>
+                <label class="slider-row"><span>音箱 Z</span><input id="spkZ" type="range" min="-45" max="45" step="0.5" value="-5" /><b id="spkZVal">-5.0m</b></label>
+              </div>
+            </div>
+
+            <div class="insp-group">
+              <div class="insp-title">內嵌播放器與伺服器音樂庫 (music/)</div>
+              <div id="musicNowPlaying" class="hint-sm">尚未載入曲目</div>
+              <div class="seek-row">
+                <input id="musicSeek" type="range" min="0" max="100" step="0.5" value="0" />
+                <span id="musicTimeLabel" class="time-lbl">0:00 / 0:00</span>
+              </div>
+              <div class="inline-actions">
+                <button id="btnMusicPrev" type="button" class="btn btn-sm" title="上一首">⏮</button>
+                <button id="btnMusicToggle" type="button" class="btn btn-sm">⏯ 播放/暫停</button>
+                <button id="btnMusicNext" type="button" class="btn btn-sm" title="下一首">⏭</button>
+                <button id="btnMusicLoop" type="button" class="btn btn-sm" title="單曲循環">🔁 循環</button>
+              </div>
+              <div class="inline-actions">
+                <label class="btn btn-sm file-btn">📂 開啟本地音樂<input id="localMusicFiles" type="file" accept="audio/*" multiple hidden /></label>
+                <label class="btn btn-sm file-btn">⬆️ 上傳至伺服器<input id="uploadMusicFiles" type="file" accept="audio/*" multiple hidden /></label>
+                <button id="btnRefreshServerMusic" type="button" class="btn btn-sm" title="重新掃描 music/ 資料夾">🔄</button>
+              </div>
+              <div id="musicPlaylist" class="music-playlist"></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center 3D Soundstage -->
+      <section class="stage-column">
+        <div class="stage-toolbar">
+          <div class="view-toggle">
+            <button id="btnViewTop" class="btn btn-sm active">📡 俯視雷達 (X-Z)</button>
+            <button id="btnViewIso" class="btn btn-sm">🧊 3D 等軸透視 (X-Y-Z)</button>
+          </div>
+          <label class="toolbar-slider">
+            <span>🧭 聽者朝向</span>
+            <input id="listenerYaw" type="range" min="-180" max="180" value="0" />
+            <b id="listenerYawVal">0°</b>
+          </label>
+          <label class="toolbar-slider">
+            <span>🔭 視野半徑</span>
+            <input id="stageRange" type="range" min="18" max="80" value="36" />
+            <b id="stageRangeVal">36m</b>
+          </label>
+          <button id="btnPauseMotion" class="btn btn-sm">⏸ 暫停移動</button>
+          <button id="btnClearEmitters" class="btn btn-sm">🗑 清空舞台</button>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="stageCanvas"></canvas>
+        </div>
+
+        <div class="stage-footer">
+          <span>🖱️ <b>拖曳物件</b>: 改變水平方位 (X, Z)</span>
+          <span>⇧ <b>Shift+拖曳 / 滾輪</b>: 調整 3D 高度 (Y)</span>
+          <span>🎧 <b>拖曳中心聽者</b>: 旋轉頭部朝向</span>
+          <span>⚡ <b>雙擊空白處</b>: 快速加入隨機發聲體</span>
+          <span>🔵 青環=接近高音調 / 🟠 橘環=遠離低音調 (都普勒)</span>
+        </div>
+      </section>
+
+      <!-- Right Inspector -->
+      <aside class="sidebar-right">
+        <div class="right-section">
+          <div class="section-header">
+            <span>場上發聲物件</span>
+            <span class="count-pill" id="cntActiveEmitters">0</span>
+          </div>
+          <div class="active-list" id="activeEmittersList"></div>
+        </div>
+
+        <div class="right-section inspector-scroll">
+          <div class="section-header">
+            <span>選取物件 3D 參數與遙測</span>
+          </div>
+          <div id="selectedInspector"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

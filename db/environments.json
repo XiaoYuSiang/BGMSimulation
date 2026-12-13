@@ -1,0 +1,351 @@
+[
+  {
+    "id": "temperate_forest",
+    "name": "溫帶茂密森林",
+    "nameEn": "Temperate Forest",
+    "icon": "🌲",
+    "palette": { "bg": "#0b1914", "ring": "#1f4d3a", "accent": "#4ade80" },
+    "defaultClimate": { "tempC": 18, "humidity": 65 },
+    "acoustics": {
+      "rt60Low": 1.35,
+      "rt60Mid": 0.95,
+      "rt60High": 0.45,
+      "preDelayMs": 14,
+      "earlyReflections": [
+        { "delayMs": 16, "gainL": 0.32, "gainR": 0.18 },
+        { "delayMs": 27, "gainL": 0.15, "gainR": 0.28 },
+        { "delayMs": 42, "gainL": 0.21, "gainR": 0.19 },
+        { "delayMs": 61, "gainL": 0.12, "gainR": 0.14 }
+      ],
+      "wetMix": 0.34,
+      "diffusion": 0.78,
+      "groundAbsorption": 0.55,
+      "hfDamping": 0.62
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 340, "filterQ": 0.7, "gain": 0.08, "lfoRate": 0.09, "lfoDepth": 90 },
+    "recommendedWeathers": [
+      { "id": "gentle_breeze", "intensity": 35 },
+      { "id": "light_drizzle", "intensity": 20 }
+    ],
+    "description": "樹冠與落葉層吸收高頻，呈現柔和分散的自然林間殘響。"
+  },
+  {
+    "id": "bamboo_grove",
+    "name": "幽靜竹林",
+    "nameEn": "Bamboo Grove",
+    "icon": "🎋",
+    "palette": { "bg": "#091713", "ring": "#1e4b3f", "accent": "#34d399" },
+    "defaultClimate": { "tempC": 21, "humidity": 72 },
+    "acoustics": {
+      "rt60Low": 0.95,
+      "rt60Mid": 1.15,
+      "rt60High": 0.72,
+      "preDelayMs": 11,
+      "earlyReflections": [
+        { "delayMs": 12, "gainL": 0.38, "gainR": 0.22 },
+        { "delayMs": 21, "gainL": 0.20, "gainR": 0.36 },
+        { "delayMs": 33, "gainL": 0.26, "gainR": 0.24 },
+        { "delayMs": 49, "gainL": 0.17, "gainR": 0.19 }
+      ],
+      "wetMix": 0.36,
+      "diffusion": 0.85,
+      "groundAbsorption": 0.42,
+      "hfDamping": 0.38
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 520, "filterQ": 1.1, "gain": 0.07, "lfoRate": 0.14, "lfoDepth": 160 },
+    "recommendedWeathers": [
+      { "id": "gentle_breeze", "intensity": 42 },
+      { "id": "mountain_mist", "intensity": 30 }
+    ],
+    "description": "中空竹桿形成清脆的中高頻散射與細膩交錯反射。"
+  },
+  {
+    "id": "alpine_valley",
+    "name": "高山峽谷",
+    "nameEn": "Alpine Valley",
+    "icon": "🏔️",
+    "palette": { "bg": "#0c1524", "ring": "#243b5e", "accent": "#60a5fa" },
+    "defaultClimate": { "tempC": 9, "humidity": 42 },
+    "acoustics": {
+      "rt60Low": 3.10,
+      "rt60Mid": 2.65,
+      "rt60High": 1.65,
+      "preDelayMs": 48,
+      "earlyReflections": [
+        { "delayMs": 55, "gainL": 0.48, "gainR": 0.14 },
+        { "delayMs": 88, "gainL": 0.16, "gainR": 0.44 },
+        { "delayMs": 135, "gainL": 0.34, "gainR": 0.28 },
+        { "delayMs": 195, "gainL": 0.22, "gainR": 0.25 }
+      ],
+      "wetMix": 0.48,
+      "diffusion": 0.52,
+      "groundAbsorption": 0.22,
+      "hfDamping": 0.25
+    },
+    "ambientBed": { "noiseType": "brown", "filterFreq": 240, "filterQ": 0.6, "gain": 0.09, "lfoRate": 0.07, "lfoDepth": 80 },
+    "recommendedWeathers": [
+      { "id": "gale_wind", "intensity": 35 },
+      { "id": "thunderstorm", "intensity": 40 }
+    ],
+    "description": "岩壁距離遠帶來明顯的 Slapback 雙耳延遲與宏偉峽谷迴盪。"
+  },
+  {
+    "id": "rocky_coast",
+    "name": "礁岩海岸",
+    "nameEn": "Rocky Coastline",
+    "icon": "🪨",
+    "palette": { "bg": "#091824", "ring": "#1a425c", "accent": "#38bdf8" },
+    "defaultClimate": { "tempC": 20, "humidity": 78 },
+    "acoustics": {
+      "rt60Low": 1.45,
+      "rt60Mid": 1.15,
+      "rt60High": 0.88,
+      "preDelayMs": 22,
+      "earlyReflections": [
+        { "delayMs": 24, "gainL": 0.40, "gainR": 0.18 },
+        { "delayMs": 46, "gainL": 0.14, "gainR": 0.33 },
+        { "delayMs": 78, "gainL": 0.20, "gainR": 0.16 }
+      ],
+      "wetMix": 0.28,
+      "diffusion": 0.48,
+      "groundAbsorption": 0.28,
+      "hfDamping": 0.32
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 410, "filterQ": 0.65, "gain": 0.09, "lfoRate": 0.11, "lfoDepth": 140 },
+    "recommendedWeathers": [
+      { "id": "ocean_surf", "intensity": 62 },
+      { "id": "gentle_breeze", "intensity": 45 }
+    ],
+    "description": "單側海崖反射與開闊海面的亮麗高頻傳播特性。"
+  },
+  {
+    "id": "wetland_marsh",
+    "name": "沼澤濕地",
+    "nameEn": "Wetland Marsh",
+    "icon": "🌿",
+    "palette": { "bg": "#0d1a14", "ring": "#294734", "accent": "#84cc16" },
+    "defaultClimate": { "tempC": 24, "humidity": 88 },
+    "acoustics": {
+      "rt60Low": 0.85,
+      "rt60Mid": 0.68,
+      "rt60High": 0.42,
+      "preDelayMs": 8,
+      "earlyReflections": [
+        { "delayMs": 9, "gainL": 0.30, "gainR": 0.28 },
+        { "delayMs": 19, "gainL": 0.24, "gainR": 0.22 },
+        { "delayMs": 31, "gainL": 0.14, "gainR": 0.16 }
+      ],
+      "wetMix": 0.26,
+      "diffusion": 0.72,
+      "groundAbsorption": 0.46,
+      "hfDamping": 0.48
+    },
+    "ambientBed": { "noiseType": "brown", "filterFreq": 300, "filterQ": 0.8, "gain": 0.07, "lfoRate": 0.08, "lfoDepth": 60 },
+    "recommendedWeathers": [
+      { "id": "mountain_mist", "intensity": 45 },
+      { "id": "light_drizzle", "intensity": 28 }
+    ],
+    "description": "淺水面近距離反射與蘆葦叢阻尼，適合蛙鳴與水鳥定位。"
+  },
+  {
+    "id": "limestone_cave",
+    "name": "鐘乳石洞穴",
+    "nameEn": "Limestone Cave",
+    "icon": "🕳️",
+    "palette": { "bg": "#11111b", "ring": "#312e54", "accent": "#a78bfa" },
+    "defaultClimate": { "tempC": 14, "humidity": 92 },
+    "acoustics": {
+      "rt60Low": 4.20,
+      "rt60Mid": 3.55,
+      "rt60High": 2.15,
+      "preDelayMs": 18,
+      "earlyReflections": [
+        { "delayMs": 19, "gainL": 0.55, "gainR": 0.42 },
+        { "delayMs": 32, "gainL": 0.38, "gainR": 0.52 },
+        { "delayMs": 51, "gainL": 0.44, "gainR": 0.36 },
+        { "delayMs": 74, "gainL": 0.32, "gainR": 0.39 }
+      ],
+      "wetMix": 0.68,
+      "diffusion": 0.92,
+      "groundAbsorption": 0.12,
+      "hfDamping": 0.22
+    },
+    "ambientBed": { "noiseType": "brown", "filterFreq": 140, "filterQ": 1.2, "gain": 0.06, "lfoRate": 0.05, "lfoDepth": 35 },
+    "recommendedWeathers": [
+      { "id": "mountain_mist", "intensity": 20 }
+    ],
+    "description": "濕潤岩壁帶來極低吸收與長達 3.5 秒以上的深邃洞穴殘響。"
+  },
+  {
+    "id": "open_meadow",
+    "name": "開闊草原",
+    "nameEn": "Open Meadow",
+    "icon": "🌾",
+    "palette": { "bg": "#14180d", "ring": "#3a451f", "accent": "#eab308" },
+    "defaultClimate": { "tempC": 23, "humidity": 52 },
+    "acoustics": {
+      "rt60Low": 0.52,
+      "rt60Mid": 0.38,
+      "rt60High": 0.22,
+      "preDelayMs": 6,
+      "earlyReflections": [
+        { "delayMs": 7, "gainL": 0.18, "gainR": 0.18 },
+        { "delayMs": 15, "gainL": 0.10, "gainR": 0.11 }
+      ],
+      "wetMix": 0.14,
+      "diffusion": 0.40,
+      "groundAbsorption": 0.78,
+      "hfDamping": 0.65
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 460, "filterQ": 0.75, "gain": 0.08, "lfoRate": 0.15, "lfoDepth": 150 },
+    "recommendedWeathers": [
+      { "id": "gentle_breeze", "intensity": 52 },
+      { "id": "heat_haze_hum", "intensity": 25 }
+    ],
+    "description": "幾乎無側牆反射、草地吸收地面音，直達聲與都普勒移動極為清晰。"
+  },
+  {
+    "id": "mountain_lake",
+    "name": "高山靜湖",
+    "nameEn": "Mountain Lake",
+    "icon": "🏞️",
+    "palette": { "bg": "#0a1622", "ring": "#1e3f5c", "accent": "#2dd4bf" },
+    "defaultClimate": { "tempC": 15, "humidity": 68 },
+    "acoustics": {
+      "rt60Low": 2.05,
+      "rt60Mid": 1.85,
+      "rt60High": 1.35,
+      "preDelayMs": 32,
+      "earlyReflections": [
+        { "delayMs": 10, "gainL": 0.42, "gainR": 0.42 },
+        { "delayMs": 64, "gainL": 0.31, "gainR": 0.19 },
+        { "delayMs": 96, "gainL": 0.18, "gainR": 0.29 }
+      ],
+      "wetMix": 0.40,
+      "diffusion": 0.65,
+      "groundAbsorption": 0.16,
+      "hfDamping": 0.24
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 280, "filterQ": 0.6, "gain": 0.06, "lfoRate": 0.08, "lfoDepth": 65 },
+    "recommendedWeathers": [
+      { "id": "mountain_mist", "intensity": 40 },
+      { "id": "gentle_breeze", "intensity": 25 }
+    ],
+    "description": "鏡面湖水使遠處鳥鳴與鐘聲能無衰減掠過水面並帶出遠山回聲。"
+  },
+  {
+    "id": "tropical_rainforest",
+    "name": "熱帶雨林",
+    "nameEn": "Tropical Rainforest",
+    "icon": "🌴",
+    "palette": { "bg": "#071a12", "ring": "#154731", "accent": "#10b981" },
+    "defaultClimate": { "tempC": 29, "humidity": 90 },
+    "acoustics": {
+      "rt60Low": 1.55,
+      "rt60Mid": 1.25,
+      "rt60High": 0.68,
+      "preDelayMs": 12,
+      "earlyReflections": [
+        { "delayMs": 13, "gainL": 0.36, "gainR": 0.25 },
+        { "delayMs": 24, "gainL": 0.22, "gainR": 0.34 },
+        { "delayMs": 38, "gainL": 0.25, "gainR": 0.23 },
+        { "delayMs": 56, "gainL": 0.18, "gainR": 0.16 }
+      ],
+      "wetMix": 0.42,
+      "diffusion": 0.90,
+      "groundAbsorption": 0.50,
+      "hfDamping": 0.48
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 620, "filterQ": 0.9, "gain": 0.08, "lfoRate": 0.12, "lfoDepth": 110 },
+    "recommendedWeathers": [
+      { "id": "heavy_downpour", "intensity": 45 },
+      { "id": "heat_haze_hum", "intensity": 35 }
+    ],
+    "description": "高溫高濕空氣讓高頻維持更遠傳播，層疊闊葉產生密集擴散場。"
+  },
+  {
+    "id": "desert_dunes",
+    "name": "荒漠沙丘",
+    "nameEn": "Desert Dunes",
+    "icon": "🏜️",
+    "palette": { "bg": "#1c130b", "ring": "#4f341b", "accent": "#f59e0b" },
+    "defaultClimate": { "tempC": 36, "humidity": 14 },
+    "acoustics": {
+      "rt60Low": 0.72,
+      "rt60Mid": 0.48,
+      "rt60High": 0.18,
+      "preDelayMs": 20,
+      "earlyReflections": [
+        { "delayMs": 22, "gainL": 0.20, "gainR": 0.12 },
+        { "delayMs": 45, "gainL": 0.10, "gainR": 0.16 }
+      ],
+      "wetMix": 0.18,
+      "diffusion": 0.35,
+      "groundAbsorption": 0.85,
+      "hfDamping": 0.82
+    },
+    "ambientBed": { "noiseType": "brown", "filterFreq": 380, "filterQ": 1.3, "gain": 0.08, "lfoRate": 0.10, "lfoDepth": 130 },
+    "recommendedWeathers": [
+      { "id": "heat_haze_hum", "intensity": 60 },
+      { "id": "gale_wind", "intensity": 30 }
+    ],
+    "description": "極乾燥高溫空氣急劇吸收高頻，鬆軟沙丘吸收地面能量，聲場乾爽遼闊。"
+  },
+  {
+    "id": "japanese_garden",
+    "name": "日式枯山水庭園",
+    "nameEn": "Japanese Zen Garden",
+    "icon": "⛩️",
+    "palette": { "bg": "#121518", "ring": "#333c47", "accent": "#f472b6" },
+    "defaultClimate": { "tempC": 19, "humidity": 60 },
+    "acoustics": {
+      "rt60Low": 0.90,
+      "rt60Mid": 0.82,
+      "rt60High": 0.62,
+      "preDelayMs": 10,
+      "earlyReflections": [
+        { "delayMs": 11, "gainL": 0.34, "gainR": 0.20 },
+        { "delayMs": 20, "gainL": 0.18, "gainR": 0.31 },
+        { "delayMs": 29, "gainL": 0.22, "gainR": 0.20 }
+      ],
+      "wetMix": 0.30,
+      "diffusion": 0.70,
+      "groundAbsorption": 0.38,
+      "hfDamping": 0.35
+    },
+    "ambientBed": { "noiseType": "pink", "filterFreq": 320, "filterQ": 0.7, "gain": 0.05, "lfoRate": 0.07, "lfoDepth": 60 },
+    "recommendedWeathers": [
+      { "id": "gentle_breeze", "intensity": 28 },
+      { "id": "light_drizzle", "intensity": 32 }
+    ],
+    "description": "木廊、白砂與石牆構成溫潤緊緻的庭園半開放聲學空間。"
+  },
+  {
+    "id": "snowy_pine_ridge",
+    "name": "雪地松林山脊",
+    "nameEn": "Snowy Pine Ridge",
+    "icon": "❄️",
+    "palette": { "bg": "#0d1620", "ring": "#294158", "accent": "#bae6fd" },
+    "defaultClimate": { "tempC": -6, "humidity": 38 },
+    "acoustics": {
+      "rt60Low": 0.65,
+      "rt60Mid": 0.42,
+      "rt60High": 0.16,
+      "preDelayMs": 16,
+      "earlyReflections": [
+        { "delayMs": 18, "gainL": 0.21, "gainR": 0.14 },
+        { "delayMs": 36, "gainL": 0.11, "gainR": 0.16 }
+      ],
+      "wetMix": 0.22,
+      "diffusion": 0.60,
+      "groundAbsorption": 0.88,
+      "hfDamping": 0.85
+    },
+    "ambientBed": { "noiseType": "brown", "filterFreq": 210, "filterQ": 0.85, "gain": 0.07, "lfoRate": 0.12, "lfoDepth": 95 },
+    "recommendedWeathers": [
+      { "id": "soft_snowfall", "intensity": 65 },
+      { "id": "freezing_blizzard", "intensity": 20 }
+    ],
+    "description": "積雪極度吸音且低溫改變音速與高頻衰減，營造萬籟俱寂的雪原聽感。"
+  }
+]

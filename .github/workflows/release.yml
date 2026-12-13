@@ -1,0 +1,77 @@
+name: Build & Release BGMSimulation
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Validate DB & Run API Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sync & Validate Database
+        run: |
+          python tools/db_manager.py sync-sqlite
+          python tools/db_manager.py validate
+      - name: Run Integration Tests
+        run: python tests/test_db_and_server.py
+
+  build-release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: BGMSimulation-Windows-x64.zip
+            bin: BGMSimulation.exe
+          - os: ubuntu-latest
+            artifact: BGMSimulation-Linux-x64.tar.gz
+            bin: BGMSimulation
+          - os: macos-latest
+            artifact: BGMSimulation-macOS.zip
+            bin: BGMSimulation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+      - name: Build Standalone Executable
+        run: python build/build_app.py
+      - name: Package Artifact (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist\BGMSimulation.exe -DestinationPath "${{ matrix.artifact }}"
+      - name: Package Artifact (Linux)
+        if: runner.os == 'Linux'
+        run: tar -czvf "${{ matrix.artifact }}" -C dist "${{ matrix.bin }}"
+      - name: Package Artifact (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc dist/"${{ matrix.bin }}" "${{ matrix.artifact }}"
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact }}

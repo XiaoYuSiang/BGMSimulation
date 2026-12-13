@@ -1,0 +1,25 @@
+# Python & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.spec
+build_tmp/
+dist/
+.venv/
+venv/
+
+# Runtime User Data & Logs
+logs/
+browser_profile/
+config.json
+db/bgmsim.sqlite
+
+# User-uploaded local music (keep README.txt tracked)
+music/*
+!music/README.txt
+
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

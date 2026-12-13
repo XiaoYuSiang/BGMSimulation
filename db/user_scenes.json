@@ -1,0 +1,166 @@
+[
+  {
+    "id": "scene_1797005189279",
+    "name": "礁岩海岸 上午12:06:27",
+    "environmentId": "rocky_coast",
+    "climate": {
+      "tempC": 20,
+      "humidity": 78
+    },
+    "weathers": [
+      {
+        "id": "gentle_breeze",
+        "intensity": 44
+      },
+      {
+        "id": "ocean_surf",
+        "intensity": 68
+      }
+    ],
+    "emitters": [
+      {
+        "soundId": "seagull_cry",
+        "pos": {
+          "x": -21.04,
+          "y": 8.87,
+          "z": -1.39
+        },
+        "volume": 1.2,
+        "motion": {
+          "pattern": "circular_orbit",
+          "speed": 7.5,
+          "radius": 14,
+          "elevAmp": 2.2
+        }
+      },
+      {
+        "soundId": "sailing_boat_bell",
+        "pos": {
+          "x": 16.8,
+          "y": 1.29,
+          "z": -15.37
+        },
+        "volume": 0.72,
+        "motion": {
+          "pattern": "ping_pong",
+          "speed": 1.5,
+          "radius": 4,
+          "elevAmp": 0.5
+        }
+      },
+      {
+        "soundId": "babbling_brook",
+        "pos": {
+          "x": -21.47,
+          "y": 0,
+          "z": 14.17
+        },
+        "volume": 0.7,
+        "motion": {
+          "pattern": "static",
+          "speed": 0,
+          "radius": 2,
+          "elevAmp": 0
+        }
+      },
+      {
+        "soundId": "rustling_leaves",
+        "pos": {
+          "x": 20.86,
+          "y": 5,
+          "z": 15.77
+        },
+        "volume": 0.6,
+        "motion": {
+          "pattern": "static",
+          "speed": 0,
+          "radius": 4,
+          "elevAmp": 0.5
+        }
+      },
+      {
+        "soundId": "rustling_leaves",
+        "pos": {
+          "x": -12.87,
+          "y": 5,
+          "z": 18.73
+        },
+        "volume": 0.6,
+        "motion": {
+          "pattern": "static",
+          "speed": 0,
+          "radius": 4,
+          "elevAmp": 0.5
+        }
+      }
+    ],
+    "updatedAt": "2026-12-11T16:06:29+00:00"
+  },
+  {
+    "id": "scene_1796977076159",
+    "name": "高山峽谷 下午4:17:52",
+    "environmentId": "alpine_valley",
+    "climate": {
+      "tempC": 9,
+      "humidity": 42
+    },
+    "weathers": [
+      {
+        "id": "gentle_breeze",
+        "intensity": 36
+      },
+      {
+        "id": "light_drizzle",
+        "intensity": 42
+      }
+    ],
+    "emitters": [
+      {
+        "soundId": "tree_frog",
+        "pos": {
+          "x": -16.83,
+          "y": 1.2,
+          "z": 18.66
+        },
+        "volume": 0.72,
+        "motion": {
+          "pattern": "static",
+          "speed": 0,
+          "radius": 2,
+          "elevAmp": 0
+        }
+      },
+      {
+        "soundId": "cricket_chirp",
+        "pos": {
+          "x": 22.38,
+          "y": 0.3,
+          "z": 14.75
+        },
+        "volume": 0.66,
+        "motion": {
+          "pattern": "static",
+          "speed": 0,
+          "radius": 2,
+          "elevAmp": 0
+        }
+      },
+      {
+        "soundId": "babbling_brook",
+        "pos": {
+          "x": -14.1,
+          "y": 0,
+          "z": -19.37
+        },
+        "volume": 0.65,
+        "motion": {
+          "pattern": "static",
+          "speed": 0,
+          "radius": 2,
+          "elevAmp": 0
+        }
+      }
+    ],
+    "updatedAt": "2026-12-11T08:17:56+00:00"
+  }
+]

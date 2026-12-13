@@ -1,0 +1,55 @@
+{
+  "version": "1.0.0",
+  "description": "BGMSimulation low-token dual JSON/SQLite database schema",
+  "minimumCounts": {
+    "sound_objects": 30,
+    "environments": 10,
+    "weathers": 10,
+    "presets": 4
+  },
+  "soundCategories": ["bird", "insect", "wildlife", "nature", "human_moving"],
+  "weatherCategories": ["wind", "precipitation", "marine", "atmospheric"],
+  "motionPatterns": [
+    "static",
+    "circular_orbit",
+    "linear_loop",
+    "ping_pong",
+    "figure_eight",
+    "random_wander"
+  ],
+  "synthArchetypes": {
+    "bird_chirp": "FM/harmonic chirps, trills, hoots, or squawks with interval jitter",
+    "insect_stridulation": "Pulsed rhythmic carrier bursts (crickets, cicadas, katydids)",
+    "insect_wingbuzz": "Continuous saw/triangle buzz with harmonic shimmer and flutter LFO",
+    "amphibian_croak": "Formant-filtered low/mid ribbit pulses with pitch envelope",
+    "wildlife_call": "Vocal sweeps, howls, sonar clicks, or rhythmic hoof/brush footsteps",
+    "wood_impact": "Short bandpass resonant knocks, snaps, or stone/bamboo clacks",
+    "water_texture": "Continuous or droplet-modulated filtered noise streams and waterfalls",
+    "fire_foliage": "Stochastic crackle pops over warm low bed or rustling bandpass gusts",
+    "metallic_bell": "Inharmonic partial banks with long exponential decay and wind triggers",
+    "vehicle_motion": "Continuous harmonic engine/chug/rumble tuned for dramatic Doppler",
+    "melodic_wind": "Breathy harmonic flute or resonant drone with vibrato",
+    "siren_horn": "Sweeping sirens, deep maritime foghorns, ship/alpine horns tuned for dramatic Doppler",
+    "plucked_resonance": "Modal decaying plucked strings, singing bowls, and meditative percussion",
+    "audio_sample": "External audioFile URL or user-uploaded audio buffer loop"
+  },
+  "requiredFields": {
+    "sound_object": [
+      "id", "name", "nameEn", "category", "icon", "color",
+      "defaultPos", "defaultVolume", "defaultMotion", "movable",
+      "compatibleEnvironments", "archetype", "params", "audioFile"
+    ],
+    "environment": [
+      "id", "name", "nameEn", "icon", "palette", "defaultClimate",
+      "acoustics", "ambientBed", "recommendedWeathers", "description"
+    ],
+    "weather": [
+      "id", "name", "nameEn", "category", "engineType",
+      "defaultIntensity", "climateEffect", "visualFx", "params", "description"
+    ],
+    "preset": [
+      "id", "name", "description", "environmentId",
+      "climate", "weathers", "emitters"
+    ]
+  }
+}

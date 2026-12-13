@@ -1,0 +1,3 @@
+# Only required when packaging standalone executables via PyInstaller.
+# Running BGMSimulation from source requires zero third-party packages!
+pyinstaller>=6.0.0
