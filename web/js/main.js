@@ -9,6 +9,7 @@ import { SpatialAudioEngine } from './audio/spatialEngine.js';
 import { StereoWavRecorder } from './audio/wavRecorder.js';
 import { addCustomSoundToDb, fetchCatalog, saveUserScene } from './data/dbClient.js';
 import { stepEmitterMotion } from './sim/motionEngine.js';
+import { BiomeEcologyEngine } from './sim/ecologyEngine.js';
 import {
   addSingleRandomObject,
   createEmitterFromDef,
@@ -32,6 +33,7 @@ import { StageCanvas } from './ui/stageCanvas.js';
 
 const audio = new SpatialAudioEngine();
 const recorder = new StereoWavRecorder();
+const ecology = new BiomeEcologyEngine();
 
 const state = {
   catalog: null,
@@ -49,7 +51,12 @@ const state = {
   listenerPos: { x: 0, y: 1.6, z: 0 },
   listenerVel: { x: 0, y: 0, z: 0 },
   listenerYaw: 0,
+  stageRange: 36,
+  viewMode: 'top',
   motionPaused: false,
+  engineSuspended: false,
+  _wasAudioRunningBeforeSuspend: false,
+  _wasMusicPlayingBeforeSuspend: false,
 
   soundCategoryFilter: 'all',
   soundSearch: '',
@@ -57,6 +64,7 @@ const state = {
   envBedEnabled: false,
   envBedGain: 1.0,
   envBindWeather: false,
+  presetValue: 'custom',
 
   music: {
     mode: 'stereo',
@@ -69,13 +77,21 @@ const state = {
     loop: false,
     playlist: [], // [{ id, name, url, source: 'server'|'local', sizeBytes }]
     currentTrackIndex: -1,
+    lastTrackName: null,
   },
 };
+
+let rafId = null;
+let saveStateTimer = null;
+let lastHandledAgentCmdId = 0;
+let agentEventSource = null;
+let isRestoringState = false;
 
 // DOM References
 const el = {
   statusLine: document.getElementById('statusLine'),
   btnPlay: document.getElementById('btnPlay'),
+  btnPauseEngine: document.getElementById('btnPauseEngine'),
   masterVol: document.getElementById('masterVol'),
   vuCanvas: document.getElementById('vuCanvas'),
   btnRecord: document.getElementById('btnRecord'),
@@ -113,6 +129,13 @@ const el = {
   envBedGain: document.getElementById('envBedGain'),
   envBedGainVal: document.getElementById('envBedGainVal'),
   envBindWeather: document.getElementById('envBindWeather'),
+  ecoAutoSeed: document.getElementById('ecoAutoSeed'),
+  ecoEnabled: document.getElementById('ecoEnabled'),
+  ecoActivity: document.getElementById('ecoActivity'),
+  ecoActivityVal: document.getElementById('ecoActivityVal'),
+  btnSeedBiome: document.getElementById('btnSeedBiome'),
+  btnSpawnVisitor: document.getElementById('btnSpawnVisitor'),
+  ecoLogLine: document.getElementById('ecoLogLine'),
   statC: document.getElementById('statC'),
   statAbs: document.getElementById('statAbs'),
   statPre: document.getElementById('statPre'),
@@ -126,6 +149,8 @@ const el = {
   sysHwSummary: document.getElementById('sysHwSummary'),
   perfTierSelect: document.getElementById('perfTierSelect'),
   sysDataDir: document.getElementById('sysDataDir'),
+  agentApiUrl: document.getElementById('agentApiUrl'),
+  agentBridgeStatus: document.getElementById('agentBridgeStatus'),
   addSoundForm: document.getElementById('addSoundForm'),
   dbFormStatus: document.getElementById('dbFormStatus'),
   btnExportScene: document.getElementById('btnExportScene'),
@@ -192,6 +217,8 @@ const stage = new StageCanvas(document.getElementById('stageCanvas'), {
     em.isDragging = Boolean(dragging);
     if (dragging) {
       em.vel = { x: 0, y: 0, z: 0 };
+    } else {
+      scheduleSaveLastState();
     }
   },
   onMoveEmitter: (id, delta) => {
@@ -226,6 +253,7 @@ const stage = new StageCanvas(document.getElementById('stageCanvas'), {
     el.listenerYaw.value = String(yawDeg);
     el.listenerYawVal.textContent = `${yawDeg}°`;
     audio.updateListener(state.listenerPos, yawDeg);
+    scheduleSaveLastState();
   },
   onMoveMusicSpeaker: (delta) => {
     const spk = state.music.speakerPos;
@@ -234,6 +262,7 @@ const stage = new StageCanvas(document.getElementById('stageCanvas'), {
     spk.z = Math.max(-60, Math.min(60, spk.z + delta.dz));
     syncMusicParamsToEngine();
     syncSpeakerSliders();
+    scheduleSaveLastState();
   },
   onDoubleClickEmpty: (worldPos) => {
     const em = addSingleRandomObject(state.catalog, state.environmentId);
@@ -243,6 +272,7 @@ const stage = new StageCanvas(document.getElementById('stageCanvas'), {
     state.selectedEmitterId = em.instanceId;
     syncAllAudio();
     refreshEmittersUI();
+    scheduleSaveLastState();
   },
 });
 
@@ -332,9 +362,79 @@ function applySceneData(scene) {
     .filter(Boolean);
 
   state.selectedEmitterId = state.emitters[0]?.instanceId || null;
+  ecology.resetTimer(state.currentEnv);
 
   refreshAllPanels();
   syncAllAudio(true);
+
+  if (scene.musicPreset) {
+    applyMusicPreset(scene.musicPreset);
+  }
+  scheduleSaveLastState();
+}
+
+function applyMusicPreset(mp) {
+  if (!mp || typeof mp !== 'object') return;
+  if (mp.mode === 'spatial3d' || mp.mode === 'stereo') {
+    state.music.mode = mp.mode;
+    const isSpatial = mp.mode === 'spatial3d';
+    el.btnMusicSpatial?.classList.toggle('active', isSpatial);
+    el.btnMusicStereo?.classList.toggle('active', !isSpatial);
+    if (el.musicVirtualDistRow) el.musicVirtualDistRow.hidden = isSpatial;
+    if (el.musicSpeakerCoords) el.musicSpeakerCoords.hidden = !isSpatial;
+  }
+  if (mp.speakerPos && typeof mp.speakerPos === 'object') {
+    state.music.speakerPos = {
+      x: Number(mp.speakerPos.x ?? state.music.speakerPos.x),
+      y: Number(mp.speakerPos.y ?? state.music.speakerPos.y),
+      z: Number(mp.speakerPos.z ?? state.music.speakerPos.z),
+    };
+    syncSpeakerSliders();
+  }
+  if (mp.dryLevel !== undefined) {
+    state.music.dryLevel = Number(mp.dryLevel);
+    const pct = Math.round(state.music.dryLevel * 100);
+    if (el.musicDry) el.musicDry.value = String(pct);
+    if (el.musicDryVal) el.musicDryVal.textContent = `${pct}%`;
+  }
+  if (mp.reverbSendLevel !== undefined) {
+    state.music.reverbSendLevel = Number(mp.reverbSendLevel);
+    const pct = Math.round(state.music.reverbSendLevel * 100);
+    if (el.musicWet) el.musicWet.value = String(pct);
+    if (el.musicWetVal) el.musicWetVal.textContent = `${pct}%`;
+  }
+  if (mp.loop !== undefined) {
+    state.music.loop = Boolean(mp.loop);
+    el.btnMusicLoop?.classList.toggle('active', state.music.loop);
+  }
+  syncMusicParamsToEngine();
+  if (mp.hint && el.statusLine) {
+    el.statusLine.textContent = mp.hint;
+  }
+}
+
+function handleEcologyEvent(ev) {
+  if (!el.ecoLogLine || !ev?.emitter) return;
+  if (ev.type === 'arrived') {
+    el.ecoLogLine.textContent = `🐾 ${ev.emitter.icon} ${ev.emitter.name} 從遠處來到棲地`;
+  } else if (ev.type === 'departing') {
+    el.ecoLogLine.textContent = `🐾 ${ev.emitter.icon} ${ev.emitter.name} 正在慢慢遠離...`;
+  } else if (ev.type === 'departed') {
+    el.ecoLogLine.textContent = `🌿 ${ev.emitter.icon} ${ev.emitter.name} 已離開棲地`;
+  }
+}
+
+function seedResidentsForCurrentEnv() {
+  const res = ecology.seedBiomeResidents(state.currentEnv, state.emitters, state.soundMap);
+  if (res.changed) {
+    if (!state.selectedEmitterId || !state.emitters.some((e) => e.instanceId === state.selectedEmitterId)) {
+      state.selectedEmitterId = state.emitters[0]?.instanceId || null;
+    }
+    refreshEmittersUI();
+    if (el.ecoLogLine && res.seededNames.length > 0) {
+      el.ecoLogLine.textContent = `🌲 已載入「${state.currentEnv.name}」常駐聲景：${res.seededNames.join('、')}`;
+    }
+  }
 }
 
 function syncAllAudio(immediateIr = false) {
@@ -382,6 +482,7 @@ function refreshSoundCatalogUI() {
       state.selectedEmitterId = em.instanceId;
       syncAllAudio();
       refreshEmittersUI();
+      scheduleSaveLastState();
     }
   );
 }
@@ -396,10 +497,16 @@ function refreshEnvUI() {
       normalizeWeatherList(state.currentEnv.recommendedWeathers || []);
       refreshWeatherUI();
     }
+    if (ecology.autoSeed) {
+      seedResidentsForCurrentEnv();
+    } else {
+      ecology.resetTimer(state.currentEnv);
+    }
     refreshClimateSliders();
     refreshEnvUI();
     refreshSoundCatalogUI();
     syncAllAudio(true);
+    scheduleSaveLastState();
   });
 }
 
@@ -421,6 +528,7 @@ function refreshWeatherUI() {
       }
       refreshWeatherUI();
       syncAllAudio(false);
+      scheduleSaveLastState();
     },
     (id, intensity) => {
       const w = state.weathers.find((x) => x.id === id);
@@ -429,6 +537,7 @@ function refreshWeatherUI() {
       audio.syncWeather(state.catalog.weathers, state.weathers);
       const res = audio.updateEnvironmentAndClimate(state.currentEnv, state.tempC, state.humidity, state.weathers, false);
       updateAcousticsDisplay(res);
+      scheduleSaveLastState();
     }
   );
 }
@@ -447,11 +556,13 @@ function refreshEmittersUI() {
       const em = state.emitters.find((e) => e.instanceId === id);
       if (em) em.muted = !em.muted;
       refreshEmittersUI();
+      scheduleSaveLastState();
     },
     (id) => {
       const em = state.emitters.find((e) => e.instanceId === id);
       if (em) em.solo = !em.solo;
       refreshEmittersUI();
+      scheduleSaveLastState();
     },
     (id) => {
       const target = state.emitters.find((e) => e.instanceId === id);
@@ -462,6 +573,7 @@ function refreshEmittersUI() {
       }
       syncAllAudio();
       refreshEmittersUI();
+      scheduleSaveLastState();
     }
   );
 
@@ -485,9 +597,11 @@ function refreshEmittersUI() {
     if (patch.motionField) {
       const [k, val] = patch.motionField;
       em.motion[k] = val;
+      if (k === 'pattern') refreshEmittersUI();
     }
     if (patch.motionPatch) {
       em.motion = { ...em.motion, ...patch.motionPatch };
+      if (patch.motionPatch.pattern !== undefined) refreshEmittersUI();
     }
     if (patch.customAudioFile) {
       if (em.customAudioUrl) URL.revokeObjectURL(em.customAudioUrl);
@@ -505,6 +619,7 @@ function refreshEmittersUI() {
       refreshEmittersUI();
       el.statusLine.textContent = `⚙️ 已將「${em.name}」恢復為程序化合成`;
     }
+    scheduleSaveLastState();
   });
 }
 
@@ -530,6 +645,9 @@ function bindEvents() {
 
   // Play / Pause Audio
   el.btnPlay.addEventListener('click', async () => {
+    if (state.engineSuspended) {
+      await resumeEngine({ autoResumeAudio: false });
+    }
     const firstInit = !audio.ctx;
     const running = await audio.togglePlay();
     if (firstInit) {
@@ -547,9 +665,22 @@ function bindEvents() {
     el.statusLine.textContent = running
       ? `音訊引擎運作中 (${audio.panningModel} @ ${audio.ctx.sampleRate} Hz) — 建議佩戴耳機`
       : '音訊引擎已暫停';
+    pushAgentHeartbeat();
   });
 
-  el.masterVol.addEventListener('input', () => audio.setMasterVolume(Number(el.masterVol.value) / 100));
+  // Full Power-Saving Suspend / Resume Engine
+  el.btnPauseEngine?.addEventListener('click', async () => {
+    if (state.engineSuspended) {
+      await resumeEngine({ autoResumeAudio: true });
+    } else {
+      await suspendEngine('使用者手動暫停運行');
+    }
+  });
+
+  el.masterVol.addEventListener('input', () => {
+    audio.setMasterVolume(Number(el.masterVol.value) / 100);
+    scheduleSaveLastState();
+  });
 
   // WAV Recording
   el.btnRecord.addEventListener('click', async () => {
@@ -575,6 +706,7 @@ function bindEvents() {
   // Presets & Save Scene
   el.presetSelect.addEventListener('change', () => {
     const val = el.presetSelect.value;
+    state.presetValue = val;
     if (val.startsWith('preset:')) {
       const id = val.slice(7);
       const p = state.catalog.presets.find((x) => x.id === id);
@@ -584,6 +716,7 @@ function bindEvents() {
       const sc = state.catalog.user_scenes.find((x) => x.id === id);
       if (sc) applySceneData(sc);
     }
+    scheduleSaveLastState();
   });
 
   el.btnSaveScene.addEventListener('click', async () => {
@@ -595,7 +728,9 @@ function bindEvents() {
       state.catalog.user_scenes = [res.scene, ...state.catalog.user_scenes.filter((s) => s.id !== res.scene.id)];
       populatePresetDropdown();
       el.presetSelect.value = `user:${res.scene.id}`;
+      state.presetValue = `user:${res.scene.id}`;
       el.statusLine.textContent = `已儲存場景「${name}」至資料庫`;
+      scheduleSaveLastState();
     }
   });
 
@@ -616,6 +751,11 @@ function bindEvents() {
     if (state.envBindWeather) {
       normalizeWeatherList(state.currentEnv.recommendedWeathers || []);
       refreshWeatherUI();
+    }
+    if (ecology.autoSeed) {
+      seedResidentsForCurrentEnv();
+    } else {
+      ecology.resetTimer(state.currentEnv);
     }
     el.presetSelect.value = 'custom';
     refreshClimateSliders();
@@ -688,6 +828,7 @@ function bindEvents() {
     el.climateTempVal.textContent = `${state.tempC}°C`;
     const res = audio.updateEnvironmentAndClimate(state.currentEnv, state.tempC, state.humidity, state.weathers, false);
     updateAcousticsDisplay(res);
+    scheduleSaveLastState();
   });
 
   el.climateHum.addEventListener('input', () => {
@@ -695,28 +836,33 @@ function bindEvents() {
     el.climateHumVal.textContent = `${state.humidity}%`;
     const res = audio.updateEnvironmentAndClimate(state.currentEnv, state.tempC, state.humidity, state.weathers, false);
     updateAcousticsDisplay(res);
+    scheduleSaveLastState();
   });
 
   el.reverbMix.addEventListener('input', () => {
     const v = Number(el.reverbMix.value);
     el.reverbMixVal.textContent = `${v}%`;
     audio.setReverbMixScale(v / 100);
+    scheduleSaveLastState();
   });
 
   el.dopplerScale.addEventListener('input', () => {
     const v = Number(el.dopplerScale.value) / 100;
     el.dopplerScaleVal.textContent = `${v.toFixed(1)}x`;
     audio.setDopplerScale(v);
+    scheduleSaveLastState();
   });
 
   el.panningModel.addEventListener('change', () => {
     audio.setPanningModel(el.panningModel.value);
+    scheduleSaveLastState();
   });
 
   el.envBedEnabled.addEventListener('change', () => {
     state.envBedEnabled = el.envBedEnabled.checked;
     el.envBedGain.disabled = !state.envBedEnabled;
     audio.setEnvironmentBedOptions(state.envBedEnabled, state.envBedGain, state.currentEnv);
+    scheduleSaveLastState();
   });
 
   el.envBedGain.addEventListener('input', () => {
@@ -724,10 +870,50 @@ function bindEvents() {
     state.envBedGain = v / 100;
     el.envBedGainVal.textContent = `${v}%`;
     audio.setEnvironmentBedOptions(state.envBedEnabled, state.envBedGain, state.currentEnv);
+    scheduleSaveLastState();
   });
 
   el.envBindWeather.addEventListener('change', () => {
     state.envBindWeather = el.envBindWeather.checked;
+    scheduleSaveLastState();
+  });
+
+  el.ecoAutoSeed?.addEventListener('change', () => {
+    ecology.autoSeed = el.ecoAutoSeed.checked;
+    scheduleSaveLastState();
+  });
+
+  el.ecoEnabled?.addEventListener('change', () => {
+    ecology.enabled = el.ecoEnabled.checked;
+    if (el.ecoLogLine) {
+      el.ecoLogLine.textContent = ecology.enabled
+        ? '🦋 野生動物動態造訪已啟用'
+        : '⏸️ 已停用新動物造訪（場上訪客將陸續離開）';
+    }
+    scheduleSaveLastState();
+  });
+
+  el.ecoActivity?.addEventListener('input', () => {
+    const v = Number(el.ecoActivity.value);
+    ecology.activityScale = v / 100;
+    if (el.ecoActivityVal) el.ecoActivityVal.textContent = `${v}%`;
+    scheduleSaveLastState();
+  });
+
+  el.btnSeedBiome?.addEventListener('click', () => {
+    seedResidentsForCurrentEnv();
+    syncAllAudio(false);
+  });
+
+  el.btnSpawnVisitor?.addEventListener('click', () => {
+    const spawned = ecology.spawnVisitorNow(state.currentEnv, state.emitters, state.soundMap);
+    if (spawned) {
+      handleEcologyEvent({ type: 'arrived', emitter: spawned });
+      syncAllAudio(false);
+      refreshEmittersUI();
+    } else if (el.ecoLogLine) {
+      el.ecoLogLine.textContent = '目前地形沒有可用的訪客動物池';
+    }
   });
 
   el.btnClearWeathers.addEventListener('click', () => {
@@ -738,30 +924,38 @@ function bindEvents() {
 
   // Stage Controls
   el.btnViewTop.addEventListener('click', () => {
+    state.viewMode = 'top';
     stage.setViewMode('top');
     el.btnViewTop.classList.add('active');
     el.btnViewIso.classList.remove('active');
+    scheduleSaveLastState();
   });
   el.btnViewIso.addEventListener('click', () => {
+    state.viewMode = 'iso';
     stage.setViewMode('iso');
     el.btnViewIso.classList.add('active');
     el.btnViewTop.classList.remove('active');
+    scheduleSaveLastState();
   });
   el.listenerYaw.addEventListener('input', () => {
     const v = Number(el.listenerYaw.value);
     state.listenerYaw = v;
     el.listenerYawVal.textContent = `${v}°`;
     audio.updateListener(state.listenerPos, v);
+    scheduleSaveLastState();
   });
   el.stageRange.addEventListener('input', () => {
     const v = Number(el.stageRange.value);
+    state.stageRange = v;
     el.stageRangeVal.textContent = `${v}m`;
     stage.setRange(v);
+    scheduleSaveLastState();
   });
   el.btnPauseMotion.addEventListener('click', () => {
     state.motionPaused = !state.motionPaused;
     el.btnPauseMotion.classList.toggle('active', state.motionPaused);
     el.btnPauseMotion.textContent = state.motionPaused ? '▶ 繼續移動' : '⏸ 暫停移動';
+    scheduleSaveLastState();
   });
   el.btnClearEmitters.addEventListener('click', () => {
     for (const em of state.emitters) {
@@ -771,6 +965,7 @@ function bindEvents() {
     state.selectedEmitterId = null;
     syncAllAudio();
     refreshEmittersUI();
+    scheduleSaveLastState();
   });
 
   // Add Custom Sound Object to JSON + SQLite DB
@@ -946,9 +1141,21 @@ async function refreshAudioInputDevices() {
 
 async function refreshServerMusicList() {
   try {
-    const res = await fetch('/api/music/list', { cache: 'no-store' });
-    if (!res.ok) return;
-    const serverTracks = await res.json();
+    let serverTracks = [];
+    let serverLastTrack = null;
+    const res = await fetch('/api/music/playlist', { cache: 'no-store' });
+    if (res.ok) {
+      const meta = await res.json();
+      serverTracks = Array.isArray(meta?.tracks) ? meta.tracks : [];
+      serverLastTrack = meta?.lastTrackName || null;
+    } else {
+      const fallback = await fetch('/api/music/list', { cache: 'no-store' });
+      if (!fallback.ok) return;
+      serverTracks = await fallback.json();
+    }
+
+    const prevName =
+      state.music.currentTrackIndex >= 0 ? state.music.playlist[state.music.currentTrackIndex]?.name : null;
     const localTracks = state.music.playlist.filter((t) => t.source === 'local');
     const mappedServer = serverTracks.map((t) => ({
       id: `srv_${t.name}`,
@@ -956,9 +1163,34 @@ async function refreshServerMusicList() {
       url: t.url,
       source: 'server',
       sizeBytes: t.sizeBytes,
+      addedAt: t.addedAt || null,
     }));
     state.music.playlist = [...mappedServer, ...localTracks];
+
+    const preferredName = prevName || state.music.lastTrackName || serverLastTrack;
+    if (preferredName) {
+      const foundIdx = state.music.playlist.findIndex((t) => t.name === preferredName);
+      if (foundIdx >= 0) {
+        state.music.currentTrackIndex = foundIdx;
+        state.music.lastTrackName = state.music.playlist[foundIdx].name;
+        if (!audio.getMusicEngine()?.getPlaybackState().url) {
+          el.musicNowPlaying.textContent = `上次曲目：${state.music.lastTrackName}（點擊播放即可繼續）`;
+        }
+      } else {
+        state.music.currentTrackIndex = -1;
+      }
+    }
     renderMusicPlaylist();
+  } catch (_) {}
+}
+
+async function persistServerPlaylistLastTrack(trackName) {
+  try {
+    await fetch('/api/music/playlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lastTrackName: trackName || null }),
+    });
   } catch (_) {}
 }
 
@@ -984,21 +1216,37 @@ function renderMusicPlaylist() {
         e.stopPropagation();
         await fetch(`/api/music/${encodeURIComponent(tr.name)}`, { method: 'DELETE' });
         if (state.music.currentTrackIndex === idx) state.music.currentTrackIndex = -1;
+        if (state.music.lastTrackName === tr.name) state.music.lastTrackName = null;
         await refreshServerMusicList();
+        scheduleSaveLastState();
+        pushAgentHeartbeat();
       });
     }
     el.musicPlaylist.appendChild(row);
   });
 }
 
-async function playPlaylistIndex(idx) {
+async function playPlaylistIndex(idx, { wakeIfPaused = true } = {}) {
   if (idx < 0 || idx >= state.music.playlist.length) return;
+  if (state.engineSuspended && wakeIfPaused) {
+    await resumeEngine({ autoResumeAudio: false });
+  }
   await ensureAudioReady();
   state.music.currentTrackIndex = idx;
   const tr = state.music.playlist[idx];
-  await audio.getMusicEngine().loadTrackUrl(tr.url, tr.name, true);
+  if (tr.source === 'server') {
+    state.music.lastTrackName = tr.name;
+    persistServerPlaylistLastTrack(tr.name);
+  }
+  try {
+    await audio.getMusicEngine().loadTrackUrl(tr.url, tr.name, true);
+  } catch (err) {
+    el.statusLine.textContent = `⚠️ 無法自動播放「${tr.name}」（請先點擊視窗或按播放鍵）：${err?.message || err}`;
+  }
   renderMusicPlaylist();
   updateMusicStatusUI();
+  scheduleSaveLastState();
+  pushAgentHeartbeat();
 }
 
 async function playRelativeTrack(step) {
@@ -1049,6 +1297,7 @@ function bindMusicDeckEvents() {
     el.musicVirtualDistRow.hidden = false;
     el.musicSpeakerCoords.hidden = true;
     syncMusicParamsToEngine();
+    scheduleSaveLastState();
   });
 
   el.btnMusicSpatial.addEventListener('click', () => {
@@ -1058,6 +1307,7 @@ function bindMusicDeckEvents() {
     el.musicVirtualDistRow.hidden = true;
     el.musicSpeakerCoords.hidden = false;
     syncMusicParamsToEngine();
+    scheduleSaveLastState();
   });
 
   const bindMusicRange = (inputEl, valEl, suffix, setter) => {
@@ -1066,6 +1316,7 @@ function bindMusicDeckEvents() {
       valEl.textContent = `${v}${suffix}`;
       setter(v);
       syncMusicParamsToEngine();
+      scheduleSaveLastState();
     });
   };
 
@@ -1080,17 +1331,23 @@ function bindMusicDeckEvents() {
   el.musicWetOnly.addEventListener('change', () => {
     state.music.wetOnly = el.musicWetOnly.checked;
     syncMusicParamsToEngine();
+    scheduleSaveLastState();
   });
 
   el.btnMusicToggle.addEventListener('click', async () => {
+    if (state.engineSuspended) {
+      await resumeEngine({ autoResumeAudio: false });
+    }
     await ensureAudioReady();
     const me = audio.getMusicEngine();
     if (!me.getPlaybackState().url && state.music.playlist.length > 0) {
-      await playPlaylistIndex(0);
+      const idx = state.music.currentTrackIndex >= 0 ? state.music.currentTrackIndex : 0;
+      await playPlaylistIndex(idx);
       return;
     }
     await me.togglePlay();
     updateMusicStatusUI();
+    pushAgentHeartbeat();
   });
 
   el.btnMusicPrev.addEventListener('click', () => playRelativeTrack(-1));
@@ -1099,6 +1356,7 @@ function bindMusicDeckEvents() {
     state.music.loop = !state.music.loop;
     el.btnMusicLoop.classList.toggle('active', state.music.loop);
     syncMusicParamsToEngine();
+    scheduleSaveLastState();
   });
 
   el.musicSeek.addEventListener('input', () => {
@@ -1127,18 +1385,606 @@ function bindMusicDeckEvents() {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     el.musicStatusText.textContent = `⬆️ 上傳 ${files.length} 首音樂中...`;
+    let firstUploadedName = null;
+    let uploadedCount = 0;
+    const errors = [];
     for (const f of files) {
-      await fetch(`/api/music/upload?name=${encodeURIComponent(f.name)}`, {
-        method: 'POST',
-        body: f,
-      });
+      try {
+        const res = await fetch(`/api/music/upload?name=${encodeURIComponent(f.name)}`, {
+          method: 'POST',
+          body: f,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const savedName = data?.track?.name || f.name;
+          if (!firstUploadedName) firstUploadedName = savedName;
+          uploadedCount += 1;
+        } else {
+          errors.push(f.name);
+        }
+      } catch (_) {
+        errors.push(f.name);
+      }
+    }
+    if (firstUploadedName) {
+      state.music.lastTrackName = firstUploadedName;
+      await persistServerPlaylistLastTrack(firstUploadedName);
     }
     await refreshServerMusicList();
+    if (firstUploadedName) {
+      const idx = state.music.playlist.findIndex((t) => t.name === firstUploadedName);
+      if (idx >= 0) {
+        state.music.currentTrackIndex = idx;
+        renderMusicPlaylist();
+      }
+    }
     updateMusicStatusUI();
+    scheduleSaveLastState();
+    pushAgentHeartbeat();
+    el.statusLine.textContent =
+      errors.length > 0
+        ? `⚠️ 已上傳 ${uploadedCount} 首並寫入持久化歌單，失敗：${errors.join('、')}`
+        : `✅ 已上傳 ${uploadedCount} 首音樂並持久化至 music/playlist.json（重開自動保留）`;
     e.target.value = '';
   });
 
   el.btnRefreshServerMusic.addEventListener('click', refreshServerMusicList);
+}
+
+function serializeLastState() {
+  const currentPreset = el.presetSelect?.value || state.presetValue || 'custom';
+  return {
+    version: 1,
+    presetValue: currentPreset,
+    environmentId: state.environmentId,
+    climate: { tempC: state.tempC, humidity: state.humidity },
+    weathers: state.weathers.map((w) => ({
+      id: w.id,
+      enabled: Boolean(w.enabled),
+      intensity: Number(w.intensity || 0),
+    })),
+    emitters: state.emitters.map((em) => ({
+      soundId: em.soundId,
+      pos: { x: Number(em.pos.x.toFixed(2)), y: Number(em.pos.y.toFixed(2)), z: Number(em.pos.z.toFixed(2)) },
+      anchorPos: em.anchorPos
+        ? { x: Number(em.anchorPos.x.toFixed(2)), y: Number(em.anchorPos.y.toFixed(2)), z: Number(em.anchorPos.z.toFixed(2)) }
+        : undefined,
+      volume: Number(em.volume.toFixed(2)),
+      pitchOffset: Number((em.pitchOffset || 0).toFixed(2)),
+      densityMult: Number((em.densityMult || 1).toFixed(2)),
+      muted: Boolean(em.muted),
+      solo: Boolean(em.solo),
+      ecoRole: em.ecoRole || null,
+      motion: { ...em.motion },
+    })),
+    listenerPos: { ...state.listenerPos },
+    listenerYaw: state.listenerYaw,
+    stageRange: state.stageRange,
+    viewMode: state.viewMode,
+    masterVolume: Number(el.masterVol?.value ?? 85) / 100,
+    reverbMix: Number(el.reverbMix?.value ?? 100) / 100,
+    dopplerScale: Number(el.dopplerScale?.value ?? 100) / 100,
+    panningModel: el.panningModel?.value || 'HRTF',
+    envBedEnabled: Boolean(state.envBedEnabled),
+    envBedGain: Number(state.envBedGain),
+    envBindWeather: Boolean(state.envBindWeather),
+    ecology: {
+      autoSeed: Boolean(ecology.autoSeed),
+      enabled: Boolean(ecology.enabled),
+      activityScale: Number(ecology.activityScale || 1.0),
+    },
+    music: {
+      mode: state.music.mode,
+      speakerPos: { ...state.music.speakerPos },
+      virtualDistance: Number(state.music.virtualDistance),
+      volume: Number(state.music.volume),
+      dryLevel: Number(state.music.dryLevel),
+      reverbSendLevel: Number(state.music.reverbSendLevel),
+      wetOnly: Boolean(state.music.wetOnly),
+      loop: Boolean(state.music.loop),
+      lastTrackName: state.music.lastTrackName || null,
+    },
+  };
+}
+
+function scheduleSaveLastState(delayMs = 1200) {
+  if (isRestoringState || !state.catalog) return;
+  if (saveStateTimer) clearTimeout(saveStateTimer);
+  saveStateTimer = setTimeout(() => {
+    saveStateTimer = null;
+    saveLastStateNow(false);
+  }, delayMs);
+}
+
+function saveLastStateNow(useBeacon = false) {
+  if (isRestoringState || !state.catalog) return;
+  if (saveStateTimer) {
+    clearTimeout(saveStateTimer);
+    saveStateTimer = null;
+  }
+  const payload = JSON.stringify(serializeLastState());
+  if (useBeacon && navigator.sendBeacon) {
+    try {
+      const blob = new Blob([payload], { type: 'application/json' });
+      navigator.sendBeacon('/api/state/last', blob);
+      return;
+    } catch (_) {}
+  }
+  fetch('/api/state/last', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {});
+}
+
+function applySavedLastState(saved) {
+  if (!saved || typeof saved !== 'object') return false;
+  isRestoringState = true;
+  try {
+    state.environmentId = state.envMap.has(saved.environmentId)
+      ? saved.environmentId
+      : state.catalog.environments[0].id;
+    state.currentEnv = state.envMap.get(state.environmentId);
+
+    state.tempC = Number(saved.climate?.tempC ?? state.currentEnv.defaultClimate.tempC);
+    state.humidity = Number(saved.climate?.humidity ?? state.currentEnv.defaultClimate.humidity);
+    normalizeWeatherList(saved.weathers || []);
+
+    state.emitters = (saved.emitters || [])
+      .map((item) => {
+        const def = state.soundMap.get(item.soundId);
+        if (!def) return null;
+        const em = createEmitterFromDef(def, {
+          pos: item.pos,
+          volume: item.volume,
+          motion: item.motion,
+        });
+        if (item.anchorPos) em.anchorPos = { ...item.anchorPos };
+        if (item.pitchOffset !== undefined) em.pitchOffset = Number(item.pitchOffset);
+        if (item.densityMult !== undefined) em.densityMult = Number(item.densityMult);
+        if (item.muted !== undefined) em.muted = Boolean(item.muted);
+        if (item.solo !== undefined) em.solo = Boolean(item.solo);
+        if (item.ecoRole) em.ecoRole = item.ecoRole;
+        return em;
+      })
+      .filter(Boolean);
+    state.selectedEmitterId = state.emitters[0]?.instanceId || null;
+
+    if (saved.listenerPos) state.listenerPos = { ...saved.listenerPos };
+    if (saved.listenerYaw !== undefined) {
+      state.listenerYaw = Number(saved.listenerYaw);
+      el.listenerYaw.value = String(state.listenerYaw);
+      el.listenerYawVal.textContent = `${state.listenerYaw}°`;
+    }
+    if (saved.stageRange !== undefined) {
+      state.stageRange = Number(saved.stageRange);
+      el.stageRange.value = String(state.stageRange);
+      el.stageRangeVal.textContent = `${state.stageRange}m`;
+      stage.setRange(state.stageRange);
+    }
+    if (saved.viewMode === 'iso' || saved.viewMode === 'top') {
+      state.viewMode = saved.viewMode;
+      stage.setViewMode(saved.viewMode);
+      el.btnViewIso.classList.toggle('active', saved.viewMode === 'iso');
+      el.btnViewTop.classList.toggle('active', saved.viewMode === 'top');
+    }
+
+    if (saved.masterVolume !== undefined) {
+      const pct = Math.round(Number(saved.masterVolume) * 100);
+      el.masterVol.value = String(pct);
+      audio.setMasterVolume(Number(saved.masterVolume));
+    }
+    if (saved.reverbMix !== undefined) {
+      const pct = Math.round(Number(saved.reverbMix) * 100);
+      el.reverbMix.value = String(pct);
+      el.reverbMixVal.textContent = `${pct}%`;
+      audio.setReverbMixScale(Number(saved.reverbMix));
+    }
+    if (saved.dopplerScale !== undefined) {
+      const sc = Number(saved.dopplerScale);
+      el.dopplerScale.value = String(Math.round(sc * 100));
+      el.dopplerScaleVal.textContent = `${sc.toFixed(1)}x`;
+      audio.setDopplerScale(sc);
+    }
+    if (saved.panningModel === 'HRTF' || saved.panningModel === 'equalpower') {
+      el.panningModel.value = saved.panningModel;
+      audio.setPanningModel(saved.panningModel);
+    }
+
+    state.envBedEnabled = Boolean(saved.envBedEnabled);
+    state.envBedGain = saved.envBedGain !== undefined ? Number(saved.envBedGain) : 1.0;
+    state.envBindWeather = Boolean(saved.envBindWeather);
+    el.envBedEnabled.checked = state.envBedEnabled;
+    el.envBedGain.disabled = !state.envBedEnabled;
+    el.envBedGain.value = String(Math.round(state.envBedGain * 100));
+    el.envBedGainVal.textContent = `${Math.round(state.envBedGain * 100)}%`;
+    el.envBindWeather.checked = state.envBindWeather;
+
+    if (saved.ecology) {
+      ecology.autoSeed = saved.ecology.autoSeed !== undefined ? Boolean(saved.ecology.autoSeed) : true;
+      ecology.enabled = saved.ecology.enabled !== undefined ? Boolean(saved.ecology.enabled) : true;
+      ecology.activityScale = Number(saved.ecology.activityScale ?? 1.0);
+      if (el.ecoAutoSeed) el.ecoAutoSeed.checked = ecology.autoSeed;
+      if (el.ecoEnabled) el.ecoEnabled.checked = ecology.enabled;
+      if (el.ecoActivity) {
+        const pct = Math.round(ecology.activityScale * 100);
+        el.ecoActivity.value = String(pct);
+        if (el.ecoActivityVal) el.ecoActivityVal.textContent = `${pct}%`;
+      }
+    }
+
+    if (saved.music && typeof saved.music === 'object') {
+      applyMusicConfigPatch(saved.music);
+      if (saved.music.lastTrackName) {
+        state.music.lastTrackName = saved.music.lastTrackName;
+        const foundIdx = state.music.playlist.findIndex((t) => t.name === saved.music.lastTrackName);
+        if (foundIdx >= 0) {
+          state.music.currentTrackIndex = foundIdx;
+          el.musicNowPlaying.textContent = `上次曲目：${state.music.lastTrackName}（點擊播放即可繼續）`;
+        }
+      }
+      renderMusicPlaylist();
+    }
+
+    const desiredPreset = saved.presetValue || 'custom';
+    if ([...el.presetSelect.options].some((o) => o.value === desiredPreset)) {
+      el.presetSelect.value = desiredPreset;
+      state.presetValue = desiredPreset;
+    } else {
+      el.presetSelect.value = 'custom';
+      state.presetValue = 'custom';
+    }
+
+    ecology.resetTimer(state.currentEnv);
+    refreshAllPanels();
+    syncAllAudio(true);
+    return true;
+  } finally {
+    isRestoringState = false;
+  }
+}
+
+function applyMusicConfigPatch(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  if (cfg.mode === 'spatial3d' || cfg.mode === 'stereo') {
+    state.music.mode = cfg.mode;
+    const isSpatial = cfg.mode === 'spatial3d';
+    el.btnMusicSpatial?.classList.toggle('active', isSpatial);
+    el.btnMusicStereo?.classList.toggle('active', !isSpatial);
+    if (el.musicVirtualDistRow) el.musicVirtualDistRow.hidden = isSpatial;
+    if (el.musicSpeakerCoords) el.musicSpeakerCoords.hidden = !isSpatial;
+  }
+  if (cfg.speakerPos && typeof cfg.speakerPos === 'object') {
+    state.music.speakerPos = {
+      x: Number(cfg.speakerPos.x ?? state.music.speakerPos.x),
+      y: Number(cfg.speakerPos.y ?? state.music.speakerPos.y),
+      z: Number(cfg.speakerPos.z ?? state.music.speakerPos.z),
+    };
+    syncSpeakerSliders();
+  }
+  if (cfg.virtualDistance !== undefined) {
+    state.music.virtualDistance = Number(cfg.virtualDistance);
+    if (el.musicVirtualDist) el.musicVirtualDist.value = String(state.music.virtualDistance);
+    if (el.musicVirtualDistVal) el.musicVirtualDistVal.textContent = `${state.music.virtualDistance}m`;
+  }
+  if (cfg.volume !== undefined) {
+    state.music.volume = Number(cfg.volume);
+    const pct = Math.round(state.music.volume * 100);
+    if (el.musicVol) el.musicVol.value = String(pct);
+    if (el.musicVolVal) el.musicVolVal.textContent = `${pct}%`;
+  }
+  if (cfg.dryLevel !== undefined) {
+    state.music.dryLevel = Number(cfg.dryLevel);
+    const pct = Math.round(state.music.dryLevel * 100);
+    if (el.musicDry) el.musicDry.value = String(pct);
+    if (el.musicDryVal) el.musicDryVal.textContent = `${pct}%`;
+  }
+  if (cfg.reverbSendLevel !== undefined) {
+    state.music.reverbSendLevel = Number(cfg.reverbSendLevel);
+    const pct = Math.round(state.music.reverbSendLevel * 100);
+    if (el.musicWet) el.musicWet.value = String(pct);
+    if (el.musicWetVal) el.musicWetVal.textContent = `${pct}%`;
+  }
+  if (cfg.wetOnly !== undefined) {
+    state.music.wetOnly = Boolean(cfg.wetOnly);
+    if (el.musicWetOnly) el.musicWetOnly.checked = state.music.wetOnly;
+  }
+  if (cfg.loop !== undefined) {
+    state.music.loop = Boolean(cfg.loop);
+    el.btnMusicLoop?.classList.toggle('active', state.music.loop);
+  }
+  syncMusicParamsToEngine();
+}
+
+async function suspendEngine(reason = '') {
+  if (state.engineSuspended) return;
+  state.engineSuspended = true;
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+
+  const me = audio.getMusicEngine();
+  state._wasAudioRunningBeforeSuspend = Boolean(audio.ctx && audio.ctx.state === 'running');
+  state._wasMusicPlayingBeforeSuspend = Boolean(me && me.getPlaybackState().playing);
+
+  if (me && state._wasMusicPlayingBeforeSuspend) {
+    me.audioEl.pause();
+  }
+  await audio.suspend();
+
+  drawStereoVu(el.vuCanvas, { left: 0, right: 0 });
+  stage.renderSuspendedOverlay();
+  updateMusicStatusUI();
+
+  if (el.btnPauseEngine) {
+    el.btnPauseEngine.classList.add('suspended');
+    el.btnPauseEngine.textContent = '▶ 恢復運行';
+  }
+  el.btnPlay.classList.remove('playing');
+  el.btnPlay.textContent = audio.ctx ? '▶ 恢復音訊' : '▶ 啟動音訊引擎';
+  el.statusLine.textContent = `💤 已進入省電休眠模式（停止都卜勒計算、移動、生態與動畫）${reason ? ` — ${reason}` : ''}`;
+
+  saveLastStateNow(false);
+  pushAgentHeartbeat();
+}
+
+async function resumeEngine({ autoResumeAudio = true } = {}) {
+  if (!state.engineSuspended) return;
+  state.engineSuspended = false;
+
+  if (el.btnPauseEngine) {
+    el.btnPauseEngine.classList.remove('suspended');
+    el.btnPauseEngine.textContent = '💤 暫停運行';
+  }
+
+  if (autoResumeAudio && state._wasAudioRunningBeforeSuspend) {
+    await audio.resume();
+    el.btnPlay.classList.add('playing');
+    el.btnPlay.textContent = '⏸ 暫停音訊';
+    const me = audio.getMusicEngine();
+    if (me && state._wasMusicPlayingBeforeSuspend) {
+      try {
+        await me.audioEl.play();
+      } catch (_) {}
+    }
+  }
+
+  lastTime = performance.now();
+  if (rafId === null) {
+    rafId = requestAnimationFrame(loop);
+  }
+  el.statusLine.textContent =
+    audio.ctx && audio.ctx.state === 'running'
+      ? `音訊引擎運作中 (${audio.panningModel} @ ${audio.ctx.sampleRate} Hz) — 已從休眠恢復`
+      : '已恢復模擬運行（點擊啟動音訊引擎即可聆聽）';
+  updateMusicStatusUI();
+  pushAgentHeartbeat();
+}
+
+function buildAgentStatusSnapshot() {
+  const me = audio.getMusicEngine();
+  const pb = me ? me.getPlaybackState() : null;
+  return {
+    engineSuspended: state.engineSuspended,
+    audioRunning: Boolean(audio.ctx && audio.ctx.state === 'running'),
+    environmentId: state.environmentId,
+    environmentName: state.currentEnv?.name || state.environmentId,
+    presetValue: el.presetSelect?.value || state.presetValue || 'custom',
+    tempC: state.tempC,
+    humidity: state.humidity,
+    masterVolume: Number(el.masterVol?.value ?? 85) / 100,
+    emitterCount: state.emitters.length,
+    music: {
+      playing: Boolean(pb?.playing),
+      title: pb?.title || state.music.lastTrackName || '',
+      currentTime: pb?.currentTime || 0,
+      duration: pb?.duration || 0,
+      loop: state.music.loop,
+      mode: state.music.mode,
+      volume: state.music.volume,
+      dryLevel: state.music.dryLevel,
+      reverbSendLevel: state.music.reverbSendLevel,
+      wetOnly: state.music.wetOnly,
+      playlistCount: state.music.playlist.length,
+    },
+  };
+}
+
+function pushAgentHeartbeat() {
+  fetch('/api/agent/heartbeat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(buildAgentStatusSnapshot()),
+  }).catch(() => {});
+}
+
+async function handleAgentCommand(cmd) {
+  if (!cmd || typeof cmd !== 'object') return;
+  if (typeof cmd.id === 'number' && cmd.id <= lastHandledAgentCmdId) return;
+  if (typeof cmd.id === 'number') lastHandledAgentCmdId = cmd.id;
+
+  const action = cmd.action;
+  const p = cmd.payload || {};
+
+  try {
+    if (action === 'engine.control') {
+      const act = String(p.action || '').toLowerCase();
+      if (act === 'pause' || act === 'suspend') {
+        await suspendEngine('由外部 Agent API 觸發');
+      } else if (act === 'resume') {
+        await resumeEngine({ autoResumeAudio: true });
+      } else if (act === 'toggle') {
+        if (state.engineSuspended) await resumeEngine({ autoResumeAudio: true });
+        else await suspendEngine('由外部 Agent API 切換');
+      }
+      return;
+    }
+
+    if (action === 'music.play') {
+      if (state.engineSuspended && p.wakeIfPaused !== false) {
+        await resumeEngine({ autoResumeAudio: false });
+      }
+      await ensureAudioReady();
+      applyMusicConfigPatch(p);
+      await refreshServerMusicList();
+
+      let targetUrl = p.url;
+      let targetName = p.name;
+      const foundIdx = state.music.playlist.findIndex((t) => t.name === targetName);
+      if (foundIdx >= 0) {
+        state.music.currentTrackIndex = foundIdx;
+        targetUrl = state.music.playlist[foundIdx].url;
+        targetName = state.music.playlist[foundIdx].name;
+      }
+      if (targetName) {
+        state.music.lastTrackName = targetName;
+      }
+      if (targetUrl) {
+        try {
+          await audio.getMusicEngine().loadTrackUrl(targetUrl, targetName || 'Agent Track', true);
+          el.statusLine.textContent = `🤖 Agent 正在播放：${targetName || targetUrl}`;
+        } catch (err) {
+          el.statusLine.textContent = `⚠️ Agent 請求播放「${targetName}」，但瀏覽器封鎖自動播放，請點擊畫面允許音訊`;
+        }
+      }
+      renderMusicPlaylist();
+      updateMusicStatusUI();
+      scheduleSaveLastState();
+      pushAgentHeartbeat();
+      return;
+    }
+
+    if (action === 'music.pause') {
+      const me = audio.getMusicEngine();
+      if (me) me.audioEl.pause();
+      updateMusicStatusUI();
+      pushAgentHeartbeat();
+      return;
+    }
+
+    if (action === 'music.resume') {
+      if (state.engineSuspended && p.wakeIfPaused !== false) {
+        await resumeEngine({ autoResumeAudio: false });
+      }
+      await ensureAudioReady();
+      const me = audio.getMusicEngine();
+      if (me && me.getPlaybackState().url) {
+        try {
+          await me.audioEl.play();
+        } catch (_) {}
+      } else if (state.music.playlist.length > 0) {
+        await playPlaylistIndex(Math.max(0, state.music.currentTrackIndex));
+      }
+      updateMusicStatusUI();
+      pushAgentHeartbeat();
+      return;
+    }
+
+    if (action === 'music.stop') {
+      const me = audio.getMusicEngine();
+      if (me) {
+        me.stopLiveCapture(true);
+        me.audioEl.pause();
+        me.seek(0);
+      }
+      updateMusicStatusUI();
+      pushAgentHeartbeat();
+      return;
+    }
+
+    if (action === 'music.next') {
+      await playRelativeTrack(1);
+      return;
+    }
+
+    if (action === 'music.prev') {
+      await playRelativeTrack(-1);
+      return;
+    }
+
+    if (action === 'music.config') {
+      applyMusicConfigPatch(p);
+      scheduleSaveLastState();
+      pushAgentHeartbeat();
+      return;
+    }
+
+    if (action === 'scene.load') {
+      if (state.engineSuspended && p.wakeIfPaused !== false) {
+        await resumeEngine({ autoResumeAudio: false });
+      }
+      if (p.presetId) {
+        const preset = state.catalog.presets.find((x) => x.id === p.presetId);
+        if (preset) {
+          applySceneData(preset);
+          el.presetSelect.value = `preset:${preset.id}`;
+          state.presetValue = `preset:${preset.id}`;
+        }
+      } else if (p.userSceneId) {
+        const sc = state.catalog.user_scenes.find((x) => x.id === p.userSceneId);
+        if (sc) {
+          applySceneData(sc);
+          el.presetSelect.value = `user:${sc.id}`;
+          state.presetValue = `user:${sc.id}`;
+        }
+      } else if (p.environmentId && state.envMap.has(p.environmentId)) {
+        state.environmentId = p.environmentId;
+        state.currentEnv = state.envMap.get(p.environmentId);
+        state.tempC = p.tempC !== undefined ? Number(p.tempC) : state.currentEnv.defaultClimate.tempC;
+        state.humidity = p.humidity !== undefined ? Number(p.humidity) : state.currentEnv.defaultClimate.humidity;
+        if (ecology.autoSeed) seedResidentsForCurrentEnv();
+        refreshAllPanels();
+        syncAllAudio(true);
+      }
+      if (p.tempC !== undefined) {
+        state.tempC = Number(p.tempC);
+        refreshClimateSliders();
+      }
+      if (p.humidity !== undefined) {
+        state.humidity = Number(p.humidity);
+        refreshClimateSliders();
+      }
+      if (p.masterVolume !== undefined) {
+        const mv = Number(p.masterVolume);
+        el.masterVol.value = String(Math.round(mv * 100));
+        audio.setMasterVolume(mv);
+      }
+      syncAllAudio(true);
+      scheduleSaveLastState();
+      pushAgentHeartbeat();
+    }
+  } catch (err) {
+    if (el.statusLine) el.statusLine.textContent = `⚠️ Agent 指令執行失敗 (${action})：${err?.message || err}`;
+  }
+}
+
+function connectAgentBridge() {
+  if (el.agentApiUrl) {
+    el.agentApiUrl.textContent = `端點：${window.location.origin}/api/agent/*`;
+  }
+  if (!window.EventSource) {
+    if (el.agentBridgeStatus) el.agentBridgeStatus.textContent = '即時橋接：瀏覽器不支援 EventSource';
+    return;
+  }
+  if (agentEventSource) {
+    agentEventSource.close();
+  }
+  agentEventSource = new EventSource('/api/agent/events');
+  agentEventSource.onopen = () => {
+    if (el.agentBridgeStatus) el.agentBridgeStatus.textContent = '即時橋接：🟢 已連線（支援外部 Agent 控制與休眠喚醒）';
+    pushAgentHeartbeat();
+  };
+  agentEventSource.onerror = () => {
+    if (el.agentBridgeStatus) el.agentBridgeStatus.textContent = '即時橋接：🟡 重新連線中...';
+  };
+  agentEventSource.addEventListener('command', (ev) => {
+    try {
+      const cmd = JSON.parse(ev.data);
+      handleAgentCommand(cmd);
+    } catch (_) {}
+  });
 }
 
 function exportCurrentSceneObject(name) {
@@ -1159,10 +2005,25 @@ function exportCurrentSceneObject(name) {
 
 let lastTime = performance.now();
 function loop(now) {
+  if (state.engineSuspended) {
+    rafId = null;
+    return;
+  }
   const dt = (now - lastTime) / 1000;
   lastTime = now;
 
   stepEmitterMotion(state.emitters, dt, state.motionPaused);
+
+  if (!state.motionPaused && state.currentEnv) {
+    const ecoChanged = ecology.step(dt, state.currentEnv, state.emitters, state.soundMap, handleEcologyEvent);
+    if (ecoChanged) {
+      if (state.selectedEmitterId && !state.emitters.some((e) => e.instanceId === state.selectedEmitterId)) {
+        state.selectedEmitterId = state.emitters[0]?.instanceId || null;
+      }
+      audio.syncEmitters(state.emitters, state.soundMap);
+      refreshEmittersUI();
+    }
+  }
 
   let weatherHfBonus = 0;
   for (const w of state.weathers) {
@@ -1204,7 +2065,7 @@ function loop(now) {
     el.btnRecord.textContent = `⏹ 停止並匯出 ${Math.floor(recorder.getElapsedSeconds())}s`;
   }
 
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
 }
 
 function applySystemProfile(profile) {
@@ -1246,17 +2107,50 @@ async function boot() {
   rebuildCatalogMaps();
   bindEvents();
   refreshAudioInputDevices();
-  refreshServerMusicList();
+  await refreshServerMusicList();
   fetchAndApplySystemProfile();
 
-  // Load curated starter preset
-  const starter = state.catalog.presets[0];
-  if (starter) {
-    applySceneData(starter);
-    el.presetSelect.value = `preset:${starter.id}`;
+  // Save session automatically on close / tab hide
+  window.addEventListener('pagehide', () => saveLastStateNow(true));
+  window.addEventListener('beforeunload', () => saveLastStateNow(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      saveLastStateNow(true);
+    }
+  });
+
+  // Restore last saved session as default; fallback to curated starter preset
+  let restored = false;
+  try {
+    const res = await fetch('/api/state/last', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.exists && data?.state) {
+        restored = applySavedLastState(data.state);
+        if (restored && el.statusLine) {
+          el.statusLine.textContent = `已自動恢復上次記錄：${state.currentEnv?.name || state.environmentId}（點擊啟動音訊引擎開始聆聽）`;
+        }
+      }
+    }
+  } catch (_) {}
+
+  if (!restored) {
+    const starter = state.catalog.presets[0];
+    if (starter) {
+      isRestoringState = true;
+      try {
+        applySceneData(starter);
+        el.presetSelect.value = `preset:${starter.id}`;
+        state.presetValue = `preset:${starter.id}`;
+      } finally {
+        isRestoringState = false;
+      }
+    }
   }
 
-  requestAnimationFrame(loop);
+  connectAgentBridge();
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(loop);
 }
 
 boot();

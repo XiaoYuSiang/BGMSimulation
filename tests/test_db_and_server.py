@@ -205,6 +205,468 @@ class TestBGMSimulation(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
 
+    def test_06_bird_audio_samples_and_attribution(self) -> None:
+        sounds = db_manager.load_json(db_manager.FILES["sound_objects"])
+        birds = [s for s in sounds if s.get("category") == "bird"]
+        self.assertGreaterEqual(len(birds), 26)
+
+        attr_path = ROOT_DIR / "web" / "assets" / "audio" / "birds" / "ATTRIBUTION.json"
+        credits_path = ROOT_DIR / "AUDIO_CREDITS.md"
+        self.assertTrue(attr_path.is_file(), "Missing ATTRIBUTION.json")
+        self.assertTrue(credits_path.is_file(), "Missing AUDIO_CREDITS.md")
+
+        attr_data = json.loads(attr_path.read_text(encoding="utf-8"))
+        credits_text = credits_path.read_text(encoding="utf-8")
+        tracks_by_id = {t["soundId"]: t for t in attr_data.get("tracks", [])}
+        self.assertEqual(len(tracks_by_id), len(birds))
+
+        for b in birds:
+            sid = b["id"]
+            self.assertEqual(b.get("archetype"), "audio_sample", f"{sid} must use audio_sample")
+            self.assertEqual((b.get("params") or {}).get("sampleMode"), "organic")
+            rel = str(b.get("audioFile") or "").lstrip("/")
+            self.assertTrue(rel.startswith("assets/audio/birds/") and rel.endswith(".mp3"))
+            local_file = ROOT_DIR / "web" / rel
+            self.assertTrue(local_file.is_file(), f"Missing audio file: {local_file}")
+            self.assertGreater(local_file.stat().st_size, 4096)
+
+            self.assertIn(sid, tracks_by_id)
+            meta = tracks_by_id[sid]
+            self.assertTrue(meta.get("author"))
+            self.assertTrue(str(meta.get("sourceUrl", "")).startswith("https://"))
+            lic_low = str(meta.get("license", "")).lower()
+            self.assertTrue(lic_low)
+            for forbidden in ("nc", "nd", "noncommercial", "noderivs", "fair use"):
+                self.assertNotIn(forbidden, lic_low, f"Disallowed license for {sid}: {lic_low}")
+            self.assertIn(sid, credits_text)
+
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.BGMSimHandler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        base = f"http://127.0.0.1:{port}"
+        try:
+            time.sleep(0.05)
+            for b in birds:
+                with urllib.request.urlopen(f"{base}{b['audioFile']}") as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertIn("audio/mpeg", resp.headers.get("Content-Type", ""))
+                    self.assertGreater(len(resp.read()), 4096)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_07_icons_cetaceans_and_vehicle_cooldowns(self) -> None:
+        sounds = db_manager.load_json(db_manager.FILES["sound_objects"])
+        envs = db_manager.load_json(db_manager.FILES["environments"])
+        weathers = db_manager.load_json(db_manager.FILES["weathers"])
+
+        # 1. Verify no Unicode 12.0+ (>= U+1F9C0) or ZWJ icons remain anywhere
+        for label, items in (("sound_objects", sounds), ("environments", envs), ("weathers", weathers)):
+            for item in items:
+                icon = str(item.get("icon") or "")
+                self.assertTrue(icon, f"{label}:{item.get('id')} missing icon")
+                self.assertNotIn("\u200d", icon, f"{label}:{item.get('id')} has ZWJ icon")
+                for ch in icon:
+                    self.assertLess(ord(ch), 0x1F9C0, f"{label}:{item.get('id')} has risky emoji U+{ord(ch):04X}")
+
+        by_id = {s["id"]: s for s in sounds}
+
+        # 2. Verify new cetacean & sea-surface sounds + Poisson timingDist
+        cetaceans = (
+            "whale_song",
+            "dolphin_whistle",
+            "orca_call",
+            "beluga_trill",
+            "sperm_whale_clicks",
+            "whale_breach_splash",
+            "whale_blow_spout",
+        )
+        for cid in cetaceans:
+            self.assertIn(cid, by_id, f"Missing cetacean sound: {cid}")
+            self.assertEqual((by_id[cid].get("params") or {}).get("timingDist"), "poisson", cid)
+
+        self.assertEqual((by_id["campfire_crackle"].get("params") or {}).get("timingDist"), "poisson")
+
+        # 3. Verify vehicles use long pass radius + Poisson passCooldownSec
+        vehicles = (
+            "passing_train",
+            "propeller_plane",
+            "helicopter_hover",
+            "jet_airliner",
+            "ambulance_siren",
+        )
+        for vid in vehicles:
+            self.assertIn(vid, by_id)
+            motion = by_id[vid].get("defaultMotion") or {}
+            self.assertEqual(motion.get("pattern"), "linear_loop", vid)
+            self.assertGreaterEqual(motion.get("radius", 0), 65, vid)
+            self.assertGreaterEqual(motion.get("passCooldownSec", 0), 30, vid)
+
+    def test_08_tree_foliage_wildlife_and_biome_ecology(self) -> None:
+        sounds = db_manager.load_json(db_manager.FILES["sound_objects"])
+        envs = db_manager.load_json(db_manager.FILES["environments"])
+        by_id = {s["id"]: s for s in sounds}
+
+        tree_sounds = (
+            "pine_needles_sough",
+            "broadleaf_canopy_rustle",
+            "aspen_leaves_shimmer",
+            "bamboo_leaves_whisper",
+            "palm_fronds_rustle",
+        )
+        for tid in tree_sounds:
+            self.assertIn(tid, by_id, f"Missing tree sound: {tid}")
+            self.assertEqual(by_id[tid].get("category"), "nature")
+            self.assertEqual(by_id[tid].get("archetype"), "fire_foliage")
+
+        new_wildlife = (
+            "sea_lion_bark",
+            "alpine_marmot_whistle",
+            "mountain_bear_growl",
+            "squirrel_chatter",
+            "macaque_chatter",
+            "gibbon_whoop",
+            "coyote_yip",
+            "wild_boar_grunt",
+            "red_crowned_crane",
+            "sandpiper_peep",
+            "rainforest_tree_toad",
+            "rattlesnake_rattle",
+        )
+        for wid in new_wildlife:
+            self.assertIn(wid, by_id, f"Missing wildlife sound: {wid}")
+            self.assertEqual(by_id[wid].get("category"), "wildlife")
+
+        self.assertGreaterEqual(len(envs), 17)
+        for env in envs:
+            eco = env.get("biomeEcology")
+            self.assertIsInstance(eco, dict, f"{env['id']} missing biomeEcology")
+            residents = eco.get("residentSounds") or []
+            visitors = eco.get("visitorPool") or []
+            self.assertGreater(len(residents), 0, f"{env['id']} empty residentSounds")
+            self.assertGreater(len(visitors), 0, f"{env['id']} empty visitorPool")
+            for sid in list(residents) + list(visitors):
+                self.assertIn(sid, by_id, f"{env['id']} unknown ecology sound {sid}")
+                self.assertNotEqual(
+                    by_id[sid].get("category"),
+                    "human_moving",
+                    f"{env['id']} ecology must not include human_moving ({sid})",
+                )
+
+    def test_09_app_icon_and_web_assets(self) -> None:
+        import struct
+
+        png_sig = b"\x89PNG\r\n\x1a\n"
+        master_png = ROOT_DIR / "assets" / "app_icon.png"
+        app_ico = ROOT_DIR / "assets" / "app_icon.ico"
+        web_ico = ROOT_DIR / "web" / "favicon.ico"
+        manifest_path = ROOT_DIR / "web" / "manifest.webmanifest"
+        icons_dir = ROOT_DIR / "web" / "assets" / "icons"
+
+        self.assertTrue(master_png.is_file(), "Missing assets/app_icon.png")
+        self.assertTrue(master_png.read_bytes().startswith(png_sig))
+
+        for ico_path in (app_ico, web_ico):
+            self.assertTrue(ico_path.is_file(), f"Missing {ico_path}")
+            raw_ico = ico_path.read_bytes()
+            reserved, img_type, count = struct.unpack("<HHH", raw_ico[:6])
+            self.assertEqual((reserved, img_type, count), (0, 1, 6))
+
+        for sz in (16, 32, 48, 64, 128, 192, 256, 512):
+            p = icons_dir / f"icon-{sz}.png"
+            self.assertTrue(p.is_file(), f"Missing {p}")
+            self.assertTrue(p.read_bytes().startswith(png_sig))
+
+        self.assertTrue(manifest_path.is_file(), "Missing web/manifest.webmanifest")
+        manifest_json = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest_json.get("short_name"), "BGMSimulation")
+        self.assertGreaterEqual(len(manifest_json.get("icons", [])), 2)
+
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.BGMSimHandler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        base = f"http://127.0.0.1:{port}"
+        try:
+            time.sleep(0.05)
+            with urllib.request.urlopen(f"{base}/") as resp:
+                html = resp.read().decode("utf-8")
+                self.assertIn("/favicon.ico", html)
+                self.assertIn("/manifest.webmanifest", html)
+                self.assertIn("/assets/icons/icon-128.png", html)
+
+            with urllib.request.urlopen(f"{base}/favicon.ico") as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("image/x-icon", resp.headers.get("Content-Type", ""))
+                self.assertEqual(resp.read()[:6], struct.pack("<HHH", 0, 1, 6))
+
+            with urllib.request.urlopen(f"{base}/manifest.webmanifest") as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("application/manifest+json", resp.headers.get("Content-Type", ""))
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data.get("short_name"), "BGMSimulation")
+
+            with urllib.request.urlopen(f"{base}/assets/icons/icon-128.png") as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("image/png", resp.headers.get("Content-Type", ""))
+                self.assertTrue(resp.read().startswith(png_sig))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_10_new_environments_ambient_and_wildlife(self) -> None:
+        sounds = db_manager.load_json(db_manager.FILES["sound_objects"])
+        envs = db_manager.load_json(db_manager.FILES["environments"])
+        presets = db_manager.load_json(db_manager.FILES["presets"])
+
+        sound_by_id = {s["id"]: s for s in sounds}
+        env_by_id = {e["id"]: e for e in envs}
+        preset_by_id = {p["id"]: p for p in presets}
+
+        new_envs = (
+            "coral_lagoon",
+            "volcanic_hotspring",
+            "african_savanna",
+            "nordic_fjord",
+            "ancient_redwood",
+        )
+        for eid in new_envs:
+            self.assertIn(eid, env_by_id, f"Missing new environment: {eid}")
+            env = env_by_id[eid]
+            self.assertIsInstance(env.get("acoustics"), dict)
+            self.assertIsInstance(env.get("ambientBed"), dict)
+            eco = env.get("biomeEcology") or {}
+            self.assertGreater(len(eco.get("residentSounds") or []), 0)
+            self.assertGreater(len(eco.get("visitorPool") or []), 0)
+
+        new_natural_sounds = (
+            "gentle_shore_waves",
+            "fjord_water_lap",
+            "geothermal_steam_vent",
+            "savanna_grass_wind",
+            "forest_stream_rapids",
+            "african_lion_roar",
+            "savanna_elephant_trumpet",
+            "hyena_whoop",
+            "arctic_seal_call",
+            "tropical_macaw",
+        )
+        for sid in new_natural_sounds:
+            self.assertIn(sid, sound_by_id, f"Missing new sound: {sid}")
+            self.assertNotEqual(sound_by_id[sid].get("category"), "human_moving")
+
+        new_presets = (
+            "coral_lagoon_breeze",
+            "volcanic_hotspring_mist",
+            "savanna_dusk_safari",
+            "nordic_fjord_whales",
+            "ancient_redwood_mist",
+        )
+        for pid in new_presets:
+            self.assertIn(pid, preset_by_id, f"Missing new preset: {pid}")
+            p = preset_by_id[pid]
+            self.assertIn(p.get("environmentId"), env_by_id)
+            for em in p.get("emitters") or []:
+                self.assertIn(em.get("soundId"), sound_by_id)
+
+        # Every environment must have at least 2 compatible birds
+        birds = [s for s in sounds if s.get("category") == "bird"]
+        for eid in env_by_id:
+            compat_birds = [b for b in birds if eid in (b.get("compatibleEnvironments") or [])]
+            self.assertGreaterEqual(len(compat_birds), 2, f"Environment {eid} has too few birds: {len(compat_birds)}")
+
+        # Siren sea grotto & Hysilens-inspired preset
+        self.assertIn("siren_sea_grotto", env_by_id)
+        self.assertIn("cave_tide_echo", sound_by_id)
+        self.assertIn("siren_cave_singing", sound_by_id)
+        self.assertIn("hysilens_siren_cave", preset_by_id)
+        sp = preset_by_id["hysilens_siren_cave"]
+        self.assertEqual(sp.get("environmentId"), "siren_sea_grotto")
+        mp = sp.get("musicPreset") or {}
+        self.assertEqual(mp.get("mode"), "spatial3d")
+        self.assertTrue(mp.get("loop"))
+
+    def test_11_last_state_music_playlist_and_agent_api(self) -> None:
+        last_state_path = server.DB_DIR / "last_state.json"
+        playlist_path = server.MUSIC_DIR / "playlist.json"
+        test_track_name = "_unit_test_agent_track.wav"
+        test_track_path = server.MUSIC_DIR / test_track_name
+
+        last_state_backup = last_state_path.read_bytes() if last_state_path.is_file() else None
+        playlist_backup = playlist_path.read_bytes() if playlist_path.is_file() else None
+
+        httpd = server.BGMSimServer(("127.0.0.1", 0), server.BGMSimHandler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        base = f"http://127.0.0.1:{port}"
+        try:
+            time.sleep(0.05)
+
+            # 1. Last session state persistence roundtrip
+            sample_state = {
+                "environmentId": "siren_sea_grotto",
+                "climate": {"tempC": 16, "humidity": 88},
+                "masterVolume": 0.72,
+                "music": {"mode": "spatial3d", "loop": True, "lastTrackName": test_track_name},
+            }
+            req = urllib.request.Request(
+                f"{base}/api/state/last",
+                data=json.dumps(sample_state).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertTrue(json.loads(resp.read().decode("utf-8")).get("ok"))
+
+            with urllib.request.urlopen(f"{base}/api/state/last") as resp:
+                got = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(got.get("exists"))
+                self.assertEqual(got["state"]["environmentId"], "siren_sea_grotto")
+                self.assertEqual(got["state"]["music"]["mode"], "spatial3d")
+
+            req_del_state = urllib.request.Request(f"{base}/api/state/last", method="DELETE")
+            with urllib.request.urlopen(req_del_state) as resp:
+                self.assertTrue(json.loads(resp.read().decode("utf-8")).get("removed"))
+
+            # 2. Persistent server music playlist (music/playlist.json)
+            wav_stub = b"RIFF$\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00D\xac\x00\x00\x88X\x01\x00\x02\x00\x10\x00data\x00\x00\x00\x00"
+            req_up = urllib.request.Request(
+                f"{base}/api/music/upload?name={test_track_name}",
+                data=wav_stub,
+                headers={"Content-Type": "audio/wav"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_up) as resp:
+                self.assertEqual(resp.status, 200)
+                up_res = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(up_res.get("ok"))
+                self.assertEqual(up_res["track"]["name"], test_track_name)
+
+            self.assertTrue(playlist_path.is_file(), "music/playlist.json must be created on upload")
+
+            with urllib.request.urlopen(f"{base}/api/music/playlist") as resp:
+                pl = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(any(t["name"] == test_track_name for t in pl["tracks"]))
+
+            with urllib.request.urlopen(f"{base}/api/music/list") as resp:
+                lst = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(any(t["name"] == test_track_name for t in lst))
+
+            req_pl = urllib.request.Request(
+                f"{base}/api/music/playlist",
+                data=json.dumps({"lastTrackName": test_track_name}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_pl) as resp:
+                pl_upd = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(pl_upd["playlist"]["lastTrackName"], test_track_name)
+
+            # 3. External Agent Control API
+            with urllib.request.urlopen(f"{base}/api/agent/status") as resp:
+                st = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(st.get("ok"))
+                self.assertIn("musicPlay", st.get("endpoints", {}))
+                self.assertGreaterEqual(st["musicLibrary"]["count"], 1)
+
+            with urllib.request.urlopen(f"{base}/api/agent/commands/poll?since=0") as resp:
+                start_seq = json.loads(resp.read().decode("utf-8")).get("lastCommandId", 0)
+
+            req_play = urllib.request.Request(
+                f"{base}/api/agent/music/play",
+                data=json.dumps({"query": "agent_track", "loop": True, "volume": 0.8}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_play) as resp:
+                play_res = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(play_res.get("ok"))
+                self.assertEqual(play_res["track"]["name"], test_track_name)
+
+            # Missing track returns 404
+            req_missing = urllib.request.Request(
+                f"{base}/api/agent/music/play",
+                data=json.dumps({"name": "definitely_missing_xyz.mp3"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_missing)
+            self.assertEqual(ctx.exception.code, 404)
+
+            # Empty body pause + resume + stop + config + scene + engine + heartbeat
+            for ep, payload in (
+                ("/api/agent/music/pause", None),
+                ("/api/agent/music/resume", {}),
+                ("/api/agent/music/stop", {}),
+                ("/api/agent/music/config", {"volume": 0.65, "mode": "stereo"}),
+                ("/api/agent/scene", {"presetId": "hysilens_siren_cave"}),
+                ("/api/agent/engine", {"action": "pause"}),
+            ):
+                data = json.dumps(payload).encode("utf-8") if payload is not None else b""
+                headers = {"Content-Type": "application/json"} if payload is not None else {}
+                req_cmd = urllib.request.Request(f"{base}{ep}", data=data, headers=headers, method="POST")
+                with urllib.request.urlopen(req_cmd) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertTrue(json.loads(resp.read().decode("utf-8")).get("ok"))
+
+            hb_payload = {"engineSuspended": True, "environmentId": "siren_sea_grotto"}
+            req_hb = urllib.request.Request(
+                f"{base}/api/agent/heartbeat",
+                data=json.dumps(hb_payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_hb) as resp:
+                self.assertEqual(resp.status, 200)
+
+            with urllib.request.urlopen(f"{base}/api/agent/status") as resp:
+                st2 = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(st2["liveState"]["environmentId"], "siren_sea_grotto")
+                self.assertTrue(st2["liveState"]["engineSuspended"])
+
+            with urllib.request.urlopen(f"{base}/api/agent/commands/poll?since={start_seq}") as resp:
+                polled = json.loads(resp.read().decode("utf-8"))
+                actions = [c["action"] for c in polled["commands"]]
+                self.assertEqual(
+                    actions,
+                    [
+                        "music.play",
+                        "music.pause",
+                        "music.resume",
+                        "music.stop",
+                        "music.config",
+                        "scene.load",
+                        "engine.control",
+                    ],
+                )
+                self.assertEqual(polled["commands"][0]["payload"]["loop"], True)
+                self.assertEqual(polled["commands"][0]["payload"]["volume"], 0.8)
+
+            # 4. Delete removes file AND playlist.json record
+            req_del = urllib.request.Request(f"{base}/api/music/{test_track_name}", method="DELETE")
+            with urllib.request.urlopen(req_del) as resp:
+                self.assertTrue(json.loads(resp.read().decode("utf-8")).get("removed"))
+            self.assertFalse(test_track_path.exists())
+            reloaded = json.loads(playlist_path.read_text(encoding="utf-8"))
+            self.assertFalse(any(t["name"] == test_track_name for t in reloaded.get("tracks", [])))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            if test_track_path.exists():
+                test_track_path.unlink()
+            if last_state_backup is not None:
+                last_state_path.write_bytes(last_state_backup)
+            elif last_state_path.exists():
+                last_state_path.unlink()
+            if playlist_backup is not None:
+                playlist_path.write_bytes(playlist_backup)
+            elif playlist_path.exists():
+                playlist_path.unlink()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

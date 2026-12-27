@@ -612,27 +612,40 @@ export class StageCanvas {
     }
 
     // Node Body
-    ctx.globalAlpha = em.muted ? 0.4 : 0.95;
+    const isCooldown = em.passActive === false;
+    const ecoAlpha = em.ecoRole === 'visitor' ? 0.35 + 0.6 * (em.ecoGain ?? 1) : 1.0;
+    ctx.globalAlpha = em.muted ? 0.4 : (isCooldown ? 0.34 : 0.95) * ecoAlpha;
     ctx.fillStyle = '#0f172a';
     ctx.strokeStyle = em.color || '#38bdf8';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = isCooldown ? 1.5 : 2.2;
+    if (isCooldown) ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.arc(p.sx, p.sy, 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.setLineDash([]);
 
     // Icon
-    ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(em.icon || '🔊', p.sx, p.sy + 1);
 
-    // Label + Height badge
+    // Label + Height badge + Cooldown / Ecology countdown
     ctx.textBaseline = 'alphabetic';
-    ctx.font = '11px "Segoe UI", sans-serif';
-    ctx.fillStyle = isSelected ? '#ffffff' : '#cbd5e1';
+    ctx.font = '11px "Segoe UI", "Microsoft JhengHei", sans-serif';
+    ctx.fillStyle = isSelected ? '#ffffff' : isCooldown ? '#94a3b8' : '#cbd5e1';
     const altTag = Math.abs(em.pos.y) >= 0.4 ? ` (${em.pos.y >= 0 ? '+' : ''}${em.pos.y.toFixed(1)}m)` : '';
-    ctx.fillText(`${em.name}${altTag}`, p.sx, p.sy + 26);
+    const waitTag = isCooldown ? ` [待機 ${em.passWaitSec || 0}s]` : '';
+    const ecoTag =
+      em.ecoRole === 'visitor'
+        ? em.ecoState === 'arriving'
+          ? ' [抵達中]'
+          : em.ecoState === 'departing'
+          ? ' [離開中]'
+          : ''
+        : '';
+    ctx.fillText(`${em.name}${altTag}${waitTag}${ecoTag}`, p.sx, p.sy + 26);
     ctx.restore();
   }
 
@@ -706,6 +719,44 @@ export class StageCanvas {
         ctx.fillRect(0, 0, this.width, this.height);
       }
     }
+    ctx.restore();
+  }
+
+  renderSuspendedOverlay() {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.72)';
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    const cardW = Math.min(420, Math.max(280, this.width - 48));
+    const cardH = 112;
+    const x = (this.width - cardW) / 2;
+    const y = (this.height - cardH) / 2;
+
+    ctx.fillStyle = 'rgba(15, 23, 36, 0.94)';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, cardW, cardH, 12);
+    } else {
+      ctx.rect(x, y, cardW, cardH);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 17px "Segoe UI", "Microsoft JhengHei", "Segoe UI Emoji", sans-serif';
+    ctx.fillText('💤 系統已暫停運行（省電休眠中）', this.width / 2, y + 40);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '12.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('已停止都卜勒計算、物件移動、生態模擬與 60fps 動畫', this.width / 2, y + 70);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('點擊上方「恢復運行」或透過 Agent API 可立即喚醒', this.width / 2, y + 92);
     ctx.restore();
   }
 }

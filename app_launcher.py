@@ -58,7 +58,7 @@ def _wait_for_server(url: str, timeout_sec: float = 8.0) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="BGMSimulation Desktop App Launcher")
-    parser.add_argument("--port", type=int, default=0, help="Preferred port (default: config/8765)")
+    parser.add_argument("--port", type=int, default=0, help="Preferred port (default: config/16350)")
     parser.add_argument("--no-window", action="store_true", help="Run server without opening GUI window")
     parser.add_argument("--portable", action="store_true", help="Store user data alongside executable")
     parser.add_argument("--tier", choices=["auto", "high", "balanced", "lite"], default=None)
@@ -81,7 +81,7 @@ def main() -> int:
         cfg["settings"]["label"],
     )
 
-    preferred_port = args.port or cfg.get("preferredPort", 8765)
+    preferred_port = args.port or cfg.get("preferredPort", 16350)
     port = system_config.find_free_port(preferred=preferred_port)
     srv = server.create_server(host="127.0.0.1", port=port)
     url = f"http://127.0.0.1:{server.ACTIVE_PORT}"
@@ -110,6 +110,7 @@ def main() -> int:
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--disable-features=Translate",
+                "--autoplay-policy=no-user-gesture-required",
             ]
             logging.info("Launching native app window via %s", browser["name"])
             t0 = time.monotonic()

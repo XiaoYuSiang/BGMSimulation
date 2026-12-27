@@ -158,6 +158,27 @@ export class SpatialAudioEngine {
     return this.isRunning;
   }
 
+  async suspend() {
+    if (!this.ctx) {
+      this.isRunning = false;
+      return false;
+    }
+    if (this.ctx.state === 'running') {
+      await this.ctx.suspend();
+    }
+    this.isRunning = this.ctx.state === 'running';
+    return this.isRunning;
+  }
+
+  async resume() {
+    if (!this.ctx) return false;
+    if (this.ctx.state === 'suspended') {
+      await this.ctx.resume();
+    }
+    this.isRunning = this.ctx.state === 'running';
+    return this.isRunning;
+  }
+
   setMasterVolume(vol) {
     this.masterVolume = clamp(vol, 0, 1.5);
     if (this.masterGain && this.ctx) {
@@ -330,7 +351,14 @@ export class SpatialAudioEngine {
       const def = soundCatalogMap.get(em.soundId);
       if (!def) continue;
 
-      const emitterDef = em.customAudioUrl ? { ...def, archetype: 'audio_sample', audioFile: em.customAudioUrl } : def;
+      const emitterDef = em.customAudioUrl
+        ? {
+            ...def,
+            archetype: 'audio_sample',
+            audioFile: em.customAudioUrl,
+            params: { ...(def.params || {}), sampleMode: 'loop' },
+          }
+        : def;
 
       const gain = this.ctx.createGain();
       gain.gain.value = em.volume;
@@ -396,9 +424,11 @@ export class SpatialAudioEngine {
       const node = this.emitterNodes.get(em.instanceId);
       if (!node || !this.ctx) continue;
 
-      // Mute / Solo logic
+      // Mute / Solo logic + Linear pass & Ecology fade envelopes
       const audible = !em.muted && (!anySolo || em.solo);
-      const targetGain = audible ? em.volume : 0;
+      const passEnv = em.passGain !== undefined ? em.passGain : 1.0;
+      const ecoEnv = em.ecoGain !== undefined ? em.ecoGain : 1.0;
+      const targetGain = audible ? em.volume * passEnv * ecoEnv : 0;
       node.gain.gain.setTargetAtTime(targetGain, now, 0.03);
 
       // 3D Position

@@ -13,6 +13,7 @@ logs/
 browser_profile/
 config.json
 db/bgmsim.sqlite
+db/last_state.json
 
 # User-uploaded local music (keep README.txt tracked)
 music/*

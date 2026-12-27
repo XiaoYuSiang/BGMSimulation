@@ -7,9 +7,19 @@
     "category": "wind",
     "engineType": "wind_breeze",
     "defaultIntensity": 40,
-    "climateEffect": { "tempDelta": -1, "humidityDelta": 0, "hfAbsorptionBonus": 0.02 },
+    "climateEffect": {
+      "tempDelta": -1,
+      "humidityDelta": 0,
+      "hfAbsorptionBonus": 0.02
+    },
     "visualFx": "wind",
-    "params": { "baseFreq": 280, "freqSpan": 320, "q": 1.6, "gustRate": 0.14, "gainScale": 0.22 },
+    "params": {
+      "baseFreq": 280,
+      "freqSpan": 320,
+      "q": 1.6,
+      "gustRate": 0.14,
+      "gainScale": 0.22
+    },
     "description": "柔和起伏的立體聲微風掃過周圍空間。"
   },
   {
@@ -20,9 +30,19 @@
     "category": "wind",
     "engineType": "wind_gale",
     "defaultIntensity": 55,
-    "climateEffect": { "tempDelta": -4, "humidityDelta": -5, "hfAbsorptionBonus": 0.06 },
+    "climateEffect": {
+      "tempDelta": -4,
+      "humidityDelta": -5,
+      "hfAbsorptionBonus": 0.06
+    },
     "visualFx": "wind",
-    "params": { "baseFreq": 420, "freqSpan": 850, "q": 3.4, "gustRate": 0.32, "gainScale": 0.34 },
+    "params": {
+      "baseFreq": 420,
+      "freqSpan": 850,
+      "q": 3.4,
+      "gustRate": 0.32,
+      "gainScale": 0.34
+    },
     "description": "強勁陣風帶有共振嘯聲與明顯左右穿梭感。"
   },
   {
@@ -33,9 +53,18 @@
     "category": "precipitation",
     "engineType": "rain_light",
     "defaultIntensity": 45,
-    "climateEffect": { "tempDelta": -2, "humidityDelta": 18, "hfAbsorptionBonus": 0.08 },
+    "climateEffect": {
+      "tempDelta": -2,
+      "humidityDelta": 18,
+      "hfAbsorptionBonus": 0.08
+    },
     "visualFx": "rain",
-    "params": { "noiseCutoff": 3800, "dropletRate": 7, "dropletFreq": 2600, "gainScale": 0.22 },
+    "params": {
+      "noiseCutoff": 3800,
+      "dropletRate": 7,
+      "dropletFreq": 2600,
+      "gainScale": 0.22
+    },
     "description": "細密雨絲與隨機落於左右耳畔的清脆水滴聲。"
   },
   {
@@ -46,9 +75,18 @@
     "category": "precipitation",
     "engineType": "rain_heavy",
     "defaultIntensity": 65,
-    "climateEffect": { "tempDelta": -4, "humidityDelta": 28, "hfAbsorptionBonus": 0.18 },
+    "climateEffect": {
+      "tempDelta": -4,
+      "humidityDelta": 28,
+      "hfAbsorptionBonus": 0.18
+    },
     "visualFx": "heavy_rain",
-    "params": { "noiseCutoff": 5600, "lowBodyFreq": 280, "dropletRate": 18, "gainScale": 0.36 },
+    "params": {
+      "noiseCutoff": 5600,
+      "lowBodyFreq": 280,
+      "dropletRate": 18,
+      "gainScale": 0.36
+    },
     "description": "飽滿厚實的雨幕包圍感加上高頻地面濺水聲。"
   },
   {
@@ -59,9 +97,18 @@
     "category": "precipitation",
     "engineType": "thunder",
     "defaultIntensity": 50,
-    "climateEffect": { "tempDelta": -5, "humidityDelta": 25, "hfAbsorptionBonus": 0.14 },
+    "climateEffect": {
+      "tempDelta": -5,
+      "humidityDelta": 25,
+      "hfAbsorptionBonus": 0.14
+    },
     "visualFx": "thunder",
-    "params": { "rumbleFreq": 95, "strikeIntervalSec": 9.5, "crackGain": 0.72, "gainScale": 0.42 },
+    "params": {
+      "rumbleFreq": 95,
+      "strikeIntervalSec": 9.5,
+      "crackGain": 0.72,
+      "gainScale": 0.42
+    },
     "description": "低頻滾動雷聲與隨機方位電閃劈裂聲，並觸發地形混響與閃光特效。"
   },
   {
@@ -72,22 +119,39 @@
     "category": "precipitation",
     "engineType": "snow_soft",
     "defaultIntensity": 60,
-    "climateEffect": { "tempDelta": -7, "humidityDelta": 8, "hfAbsorptionBonus": 0.35 },
+    "climateEffect": {
+      "tempDelta": -7,
+      "humidityDelta": 8,
+      "hfAbsorptionBonus": 0.35
+    },
     "visualFx": "snow",
-    "params": { "shimmerFreq": 1900, "velvetFreq": 340, "gainScale": 0.14 },
+    "params": {
+      "shimmerFreq": 1900,
+      "velvetFreq": 340,
+      "gainScale": 0.14
+    },
     "description": "細微雪片沙沙飄落與強烈高頻吸音帶來的靜謐雪夜質感。"
   },
   {
     "id": "hailstorm",
     "name": "冰雹驟降",
     "nameEn": "Hailstorm",
-    "icon": "🧊",
+    "icon": "❄️",
     "category": "precipitation",
     "engineType": "hail",
     "defaultIntensity": 50,
-    "climateEffect": { "tempDelta": -6, "humidityDelta": 10, "hfAbsorptionBonus": 0.12 },
+    "climateEffect": {
+      "tempDelta": -6,
+      "humidityDelta": 10,
+      "hfAbsorptionBonus": 0.12
+    },
     "visualFx": "hail",
-    "params": { "pelletRate": 26, "pelletFreq": 2200, "bedCutoff": 4200, "gainScale": 0.30 },
+    "params": {
+      "pelletRate": 26,
+      "pelletFreq": 2200,
+      "bedCutoff": 4200,
+      "gainScale": 0.3
+    },
     "description": "高密度立體聲冰珠敲擊顆粒聲與冷冽氣流底噪。"
   },
   {
@@ -98,9 +162,18 @@
     "category": "marine",
     "engineType": "ocean_surf",
     "defaultIntensity": 60,
-    "climateEffect": { "tempDelta": -1, "humidityDelta": 15, "hfAbsorptionBonus": 0.05 },
+    "climateEffect": {
+      "tempDelta": -1,
+      "humidityDelta": 15,
+      "hfAbsorptionBonus": 0.05
+    },
     "visualFx": "waves",
-    "params": { "waveHz": 0.11, "swellCutoff": 950, "foamCutoff": 3400, "gainScale": 0.36 },
+    "params": {
+      "waveHz": 0.11,
+      "swellCutoff": 950,
+      "foamCutoff": 3400,
+      "gainScale": 0.36
+    },
     "description": "緩慢週期性的湧浪推進與泡沫退潮沙沙聲。"
   },
   {
@@ -111,9 +184,18 @@
     "category": "marine",
     "engineType": "ocean_storm",
     "defaultIntensity": 55,
-    "climateEffect": { "tempDelta": -3, "humidityDelta": 22, "hfAbsorptionBonus": 0.15 },
+    "climateEffect": {
+      "tempDelta": -3,
+      "humidityDelta": 22,
+      "hfAbsorptionBonus": 0.15
+    },
     "visualFx": "waves",
-    "params": { "waveHz": 0.17, "swellCutoff": 1400, "foamCutoff": 4800, "gainScale": 0.44 },
+    "params": {
+      "waveHz": 0.17,
+      "swellCutoff": 1400,
+      "foamCutoff": 4800,
+      "gainScale": 0.44
+    },
     "description": "猛烈巨浪撞擊岩岸與狂暴海沫嘯聲。"
   },
   {
@@ -124,9 +206,18 @@
     "category": "atmospheric",
     "engineType": "heat_haze",
     "defaultIntensity": 45,
-    "climateEffect": { "tempDelta": 8, "humidityDelta": -14, "hfAbsorptionBonus": 0.10 },
+    "climateEffect": {
+      "tempDelta": 8,
+      "humidityDelta": -14,
+      "hfAbsorptionBonus": 0.1
+    },
     "visualFx": "heat",
-    "params": { "droneFreq": 115, "shimmerFreq": 640, "flutterRate": 0.45, "gainScale": 0.16 },
+    "params": {
+      "droneFreq": 115,
+      "shimmerFreq": 640,
+      "flutterRate": 0.45,
+      "gainScale": 0.16
+    },
     "description": "乾燥炙熱氣流產生的低頻空氣震顫與悶熱氛圍。"
   },
   {
@@ -137,9 +228,18 @@
     "category": "wind",
     "engineType": "blizzard",
     "defaultIntensity": 60,
-    "climateEffect": { "tempDelta": -14, "humidityDelta": 12, "hfAbsorptionBonus": 0.38 },
+    "climateEffect": {
+      "tempDelta": -14,
+      "humidityDelta": 12,
+      "hfAbsorptionBonus": 0.38
+    },
     "visualFx": "blizzard",
-    "params": { "howlFreq": 520, "iceDustCutoff": 4800, "gustRate": 0.42, "gainScale": 0.38 },
+    "params": {
+      "howlFreq": 520,
+      "iceDustCutoff": 4800,
+      "gustRate": 0.42,
+      "gainScale": 0.38
+    },
     "description": "凜冽暴風呼號混合冰晶雪粒高速掠過雙耳。"
   },
   {
@@ -150,9 +250,17 @@
     "category": "atmospheric",
     "engineType": "mist_fog",
     "defaultIntensity": 50,
-    "climateEffect": { "tempDelta": -2, "humidityDelta": 24, "hfAbsorptionBonus": 0.22 },
+    "climateEffect": {
+      "tempDelta": -2,
+      "humidityDelta": 24,
+      "hfAbsorptionBonus": 0.22
+    },
     "visualFx": "mist",
-    "params": { "bedCutoff": 520, "dripRate": 1.8, "gainScale": 0.15 },
+    "params": {
+      "bedCutoff": 520,
+      "dripRate": 1.8,
+      "gainScale": 0.15
+    },
     "description": "濕重霧氣柔化遠處高頻，搭配零星凝結露水滴落聲。"
   }
 ]

@@ -252,7 +252,7 @@ def load_or_create_config(paths: dict[str, Path], tier_override: str | None = No
         tier_mode = "auto"
 
     active_tier = auto_tier if tier_mode == "auto" else tier_mode
-    preferred_port = int(stored.get("preferredPort", 8765))
+    preferred_port = int(stored.get("preferredPort", 16350))
 
     saved_payload = {
         "version": APP_VERSION,
@@ -283,7 +283,7 @@ def load_or_create_config(paths: dict[str, Path], tier_override: str | None = No
     }
 
 
-def find_free_port(preferred: int = 8765, max_port: int = 8799) -> int:
+def find_free_port(preferred: int = 16350, max_port: int = 16399) -> int:
     for port in range(preferred, max_port + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):

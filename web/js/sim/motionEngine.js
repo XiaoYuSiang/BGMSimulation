@@ -13,6 +13,14 @@ export const MOTION_PATTERNS = [
   { id: 'random_wander', name: '自由漫遊 (Random Wander)' },
 ];
 
+export function samplePassCooldownSec(meanSec, densityMult = 1.0) {
+  const mean = Math.max(1.0, Number(meanSec) || 35);
+  const rate = Math.max(0.25, Number(densityMult) || 1.0);
+  const u = Math.min(0.999999, Math.max(1e-6, Math.random()));
+  const raw = mean * (0.35 + -Math.log(1 - u) * 0.75);
+  return Math.max(mean * 0.3, Math.min(mean * 3.2, raw)) / rate;
+}
+
 export function stepEmitterMotion(emitters, dt, paused = false) {
   const clampedDt = Math.min(0.05, Math.max(0.001, dt));
 
@@ -24,6 +32,9 @@ export function stepEmitterMotion(emitters, dt, paused = false) {
     const m = em.motion || { pattern: 'static', speed: 0, radius: 5, elevAmp: 0 };
     if (paused || !em.movable || m.pattern === 'static' || (m.speed || 0) <= 0.01) {
       em.vel = { x: 0, y: 0, z: 0 };
+      if (em.passActive === undefined) em.passActive = true;
+      if (em.passGain === undefined) em.passGain = 1.0;
+      if (em.passWaitSec === undefined) em.passWaitSec = 0;
       continue;
     }
 
@@ -31,12 +42,14 @@ export function stepEmitterMotion(emitters, dt, paused = false) {
     const radius = Math.max(1.0, m.radius || 8);
     const elevAmp = m.elevAmp || 0;
     const anchor = em.anchorPos || { x: 0, y: em.pos.y, z: 0 };
+    const cooldownSec = m.pattern === 'linear_loop' ? Math.max(0, Number(m.passCooldownSec) || 0) : 0;
 
     if (!em._motionState) {
       em._motionState = {
         phase: Math.random() * Math.PI * 2,
-        progress: Math.random(),
+        progress: cooldownSec > 0 ? 0.0 : Math.random(),
         heading: Math.random() * Math.PI * 2,
+        waitRemaining: 0,
         vx: 0,
         vy: 0,
         vz: 0,
@@ -46,6 +59,13 @@ export function stepEmitterMotion(emitters, dt, paused = false) {
     const prevX = em.pos.x;
     const prevY = em.pos.y;
     const prevZ = em.pos.z;
+
+    if (m.pattern !== 'linear_loop' || cooldownSec <= 0) {
+      st.waitRemaining = 0;
+      em.passActive = true;
+      em.passGain = 1.0;
+      em.passWaitSec = 0;
+    }
 
     if (m.pattern === 'circular_orbit') {
       const omega = speed / radius;
@@ -63,18 +83,66 @@ export function stepEmitterMotion(emitters, dt, paused = false) {
       };
     } else if (m.pattern === 'linear_loop') {
       const span = radius * 2;
+      const dirX = Math.cos(st.heading);
+      const dirZ = Math.sin(st.heading);
+
+      if (cooldownSec > 0 && st.waitRemaining > 0) {
+        st.waitRemaining = Math.max(0, st.waitRemaining - clampedDt);
+        em.passActive = false;
+        em.passGain = 0;
+        em.passWaitSec = Math.ceil(st.waitRemaining);
+        em.vel = { x: 0, y: 0, z: 0 };
+        em.pos.x = anchor.x - dirX * radius;
+        em.pos.z = anchor.z - dirZ * radius;
+        em.pos.y = Math.max(-3, anchor.y);
+        if (st.waitRemaining <= 0) {
+          st.progress = 0;
+          em.passActive = true;
+          em.passWaitSec = 0;
+        }
+        continue;
+      }
+
       const prevProg = st.progress;
-      st.progress = (st.progress + (speed * clampedDt) / span) % 1.0;
+      const nextProg = st.progress + (speed * clampedDt) / span;
+
+      if (cooldownSec > 0 && nextProg >= 1.0) {
+        st.progress = 0;
+        st.waitRemaining = samplePassCooldownSec(cooldownSec, em.densityMult || 1.0);
+        st.heading += Math.PI + (Math.random() - 0.5) * 0.45;
+        em.passActive = false;
+        em.passGain = 0;
+        em.passWaitSec = Math.ceil(st.waitRemaining);
+        em.trail = [];
+        em.vel = { x: 0, y: 0, z: 0 };
+        continue;
+      }
+
+      st.progress = nextProg % 1.0;
       const wrapped = st.progress < prevProg;
 
       // Travel along heading vector passing near anchor
-      const dirX = Math.cos(st.heading);
-      const dirZ = Math.sin(st.heading);
       const t = (st.progress - 0.5) * span;
-
       em.pos.x = anchor.x + dirX * t;
       em.pos.z = anchor.z + dirZ * t;
       em.pos.y = Math.max(-3, anchor.y + Math.sin(st.progress * Math.PI * 2) * elevAmp);
+
+      if (cooldownSec > 0) {
+        const edge = 0.14;
+        const env =
+          st.progress < edge
+            ? st.progress / edge
+            : st.progress > 1 - edge
+            ? (1 - st.progress) / edge
+            : 1.0;
+        em.passActive = true;
+        em.passGain = Math.max(0, Math.min(1, env));
+        em.passWaitSec = 0;
+      } else {
+        em.passActive = true;
+        em.passGain = 1.0;
+        em.passWaitSec = 0;
+      }
 
       if (wrapped) {
         // Avoid artificial velocity spike at wrap boundary; keep true kinematic velocity

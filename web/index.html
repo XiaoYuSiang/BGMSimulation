@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BGMSimulation — 3D 雙聲道立體聲環境音模擬工作室</title>
+  <meta name="theme-color" content="#0f1724" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/assets/icons/icon-192.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -11,7 +17,7 @@
     <!-- Top Studio Bar -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-logo">🎧</span>
+        <img class="brand-logo" src="/assets/icons/icon-128.png" alt="BGMSimulation" width="38" height="38" />
         <div>
           <div class="brand-title">BGMSimulation <span class="brand-tag">3D Binaural Studio</span></div>
           <div class="brand-sub" id="statusLine">建議佩戴耳機以體驗 HRTF 雙耳立體聲空間定位與都普勒效應</div>
@@ -20,6 +26,7 @@
 
       <div class="transport-group">
         <button id="btnPlay" class="btn btn-primary">▶ 啟動音訊引擎</button>
+        <button id="btnPauseEngine" class="btn btn-suspend" title="暫停都卜勒計算、物體移動、生態模擬、60fps 動畫與音訊引擎以節省電腦資源">💤 暫停運行</button>
         <label class="top-slider" title="總音量">
           <span>🔊</span>
           <input id="masterVol" type="range" min="0" max="130" value="85" />
@@ -93,6 +100,18 @@
             <label class="slider-row" id="envBedGainRow"><span>底音音量</span><input id="envBedGain" type="range" min="0" max="150" step="5" value="100" disabled /><b id="envBedGainVal">100%</b></label>
             <label class="weather-toggle"><input id="envBindWeather" type="checkbox" /> <span>🔗 切換地形時自動連動推薦天氣</span></label>
 
+            <div class="eco-box">
+              <div class="eco-title">🐾 地形生態與野生動物動態模擬</div>
+              <label class="weather-toggle"><input id="ecoAutoSeed" type="checkbox" checked /> <span>🌲 切換地形自動載入該地常駐自然聲景</span></label>
+              <label class="weather-toggle"><input id="ecoEnabled" type="checkbox" checked /> <span>🦋 啟用野生動物隨機來訪與離開 (Poisson)</span></label>
+              <label class="slider-row"><span>生態活躍度</span><input id="ecoActivity" type="range" min="50" max="200" step="10" value="100" /><b id="ecoActivityVal">100%</b></label>
+              <div class="inline-actions">
+                <button id="btnSeedBiome" type="button" class="btn btn-sm">🌲 載入此地形常駐</button>
+                <button id="btnSpawnVisitor" type="button" class="btn btn-sm">🐾 立即來訪動物</button>
+              </div>
+              <div id="ecoLogLine" class="hint-sm eco-log">生態引擎待機中：切換地形或等待動物自然造訪</div>
+            </div>
+
             <div class="acoustics-stats" id="acousticsStats">
               <div>音速: <b id="statC">343.4 m/s</b></div>
               <div>4kHz 空氣吸收: <b id="statAbs">-- dB/100m</b></div>
@@ -131,6 +150,13 @@
                 </select>
               </label>
               <div class="hint-sm" id="sysDataDir">資料目錄：--</div>
+            </div>
+
+            <div class="insp-group" id="agentApiCard">
+              <div class="insp-title">🤖 外部 Agent 控制 API</div>
+              <div class="hint-sm" id="agentApiUrl">端點：--</div>
+              <div class="hint-sm" id="agentBridgeStatus">即時橋接：連線中...</div>
+              <div class="hint-sm">支援 <code>POST /api/agent/music/play</code>、<code>/pause</code>、<code>/resume</code>、<code>/stop</code>、<code>/scene</code>、<code>/engine</code></div>
             </div>
 
             <div class="insp-group">

@@ -126,6 +126,14 @@ export function renderActiveEmittersList(container, emitters, selectedId, onSele
     const sel = em.instanceId === selectedId;
     const dist = em.telemetry ? `${em.telemetry.distance.toFixed(1)}m` : '--';
     const isMoving = em.motion?.pattern && em.motion.pattern !== 'static' && em.motion.speed > 0;
+    const ecoBadge =
+      em.ecoRole === 'resident'
+        ? ' • 🌿常駐'
+        : em.ecoRole === 'visitor'
+        ? em.ecoState === 'departing'
+          ? ' • 🐾離開中'
+          : ' • 🐾訪客'
+        : '';
     const row = document.createElement('div');
     row.className = `emitter-row ${sel ? 'selected' : ''}`;
     row.innerHTML = `
@@ -134,7 +142,7 @@ export function renderActiveEmittersList(container, emitters, selectedId, onSele
         <span class="em-icon">${em.icon}</span>
         <div class="em-info">
           <div class="em-name">${em.name}</div>
-          <div class="em-sub">${dist} • Y:${em.pos.y.toFixed(1)}m ${isMoving ? '• 🌀移動' : ''}</div>
+          <div class="em-sub">${dist} • Y:${em.pos.y.toFixed(1)}m ${isMoving ? '• 🌀移動' : ''}${ecoBadge}</div>
         </div>
       </div>
       <div class="emitter-actions">
@@ -199,8 +207,13 @@ export function renderSelectedInspector(container, emitter, onUpdate) {
         <select id="inspPattern">${patternOpts}</select>
       </label>
       <label class="slider-row"><span>移動速度</span><input id="inspSpeed" type="range" min="0" max="45" step="0.5" value="${m.speed}" /><b id="inspSpeedVal">${m.speed} m/s</b></label>
-      <label class="slider-row"><span>軌跡半徑</span><input id="inspRadius" type="range" min="2" max="45" step="1" value="${m.radius}" /><b id="inspRadiusVal">${m.radius} m</b></label>
+      <label class="slider-row"><span>軌跡半徑</span><input id="inspRadius" type="range" min="2" max="100" step="1" value="${m.radius}" /><b id="inspRadiusVal">${m.radius} m</b></label>
       <label class="slider-row"><span>垂直起伏</span><input id="inspElev" type="range" min="0" max="10" step="0.5" value="${m.elevAmp || 0}" /><b id="inspElevVal">${m.elevAmp || 0} m</b></label>
+      ${
+        m.pattern === 'linear_loop'
+          ? `<label class="slider-row"><span>掠過間隔 (Poisson)</span><input id="inspCooldown" type="range" min="0" max="120" step="2" value="${m.passCooldownSec || 0}" /><b id="inspCooldownVal">${m.passCooldownSec || 0} s</b></label>`
+          : ''
+      }
     </div>
 
     <div class="insp-group">
@@ -244,6 +257,11 @@ export function renderSelectedInspector(container, emitter, onUpdate) {
   bindRange('inspSpeed', 'inspSpeedVal', ' m/s', (v) => onUpdate(emitter.instanceId, { motionField: ['speed', v] }));
   bindRange('inspRadius', 'inspRadiusVal', ' m', (v) => onUpdate(emitter.instanceId, { motionField: ['radius', v] }));
   bindRange('inspElev', 'inspElevVal', ' m', (v) => onUpdate(emitter.instanceId, { motionField: ['elevAmp', v] }));
+  if (container.querySelector('#inspCooldown')) {
+    bindRange('inspCooldown', 'inspCooldownVal', ' s', (v) =>
+      onUpdate(emitter.instanceId, { motionField: ['passCooldownSec', v] })
+    );
+  }
 
   const patSel = container.querySelector('#inspPattern');
   patSel.addEventListener('change', () => {

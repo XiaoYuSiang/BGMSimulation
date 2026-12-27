@@ -29,7 +29,10 @@ export function createEmitterFromDef(def, overrides = {}) {
     y: Number((def.defaultPos?.y ?? 2).toFixed(1)),
     z: Number((def.defaultPos?.z ?? randRange(-14, 14)).toFixed(1)),
   };
-  const motion = overrides.motion || { ...(def.defaultMotion || { pattern: 'static', speed: 0, radius: 5, elevAmp: 0 }) };
+  const motion = {
+    ...(def.defaultMotion || { pattern: 'static', speed: 0, radius: 5, elevAmp: 0 }),
+    ...(overrides.motion || {}),
+  };
   return {
     instanceId: `em_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     soundId: def.id,

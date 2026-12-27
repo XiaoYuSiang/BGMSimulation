@@ -25,7 +25,7 @@
       "open_meadow",
       "japanese_garden"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 3400,
       "freqRange": 1400,
@@ -33,9 +33,13 @@
       "burstCount": 3,
       "noteMs": 75,
       "timbre": "chirp",
-      "vibrato": 0.15
+      "vibrato": 0.15,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/sparrow_chirp.mp3"
   },
   {
     "id": "nightingale_song",
@@ -63,7 +67,7 @@
       "japanese_garden",
       "tropical_rainforest"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 2500,
       "freqRange": 1900,
@@ -71,9 +75,13 @@
       "burstCount": 3,
       "noteMs": 145,
       "timbre": "trill",
-      "vibrato": 0.45
+      "vibrato": 0.45,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/nightingale_song.mp3"
   },
   {
     "id": "owl_hoot",
@@ -99,9 +107,11 @@
       "temperate_forest",
       "bamboo_grove",
       "snowy_pine_ridge",
-      "alpine_valley"
+      "alpine_valley",
+      "ancient_redwood",
+      "limestone_cave"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 460,
       "freqRange": 90,
@@ -109,16 +119,20 @@
       "burstCount": 2,
       "noteMs": 420,
       "timbre": "hoot",
-      "vibrato": 0.12
+      "vibrato": 0.12,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/owl_hoot.mp3"
   },
   {
     "id": "crow_caw",
     "name": "烏鴉啼叫",
     "nameEn": "Crow Caw",
     "category": "bird",
-    "icon": "🐦‍⬛",
+    "icon": "🐦",
     "color": "#94a3b8",
     "defaultPos": {
       "x": 14,
@@ -138,9 +152,11 @@
       "alpine_valley",
       "open_meadow",
       "snowy_pine_ridge",
-      "desert_dunes"
+      "desert_dunes",
+      "volcanic_hotspring",
+      "nordic_fjord"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 680,
       "freqRange": 220,
@@ -148,9 +164,13 @@
       "burstCount": 2,
       "noteMs": 230,
       "timbre": "caw",
-      "vibrato": 0.35
+      "vibrato": 0.35,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/crow_caw.mp3"
   },
   {
     "id": "seagull_cry",
@@ -175,9 +195,12 @@
     "compatibleEnvironments": [
       "rocky_coast",
       "mountain_lake",
-      "wetland_marsh"
+      "wetland_marsh",
+      "coral_lagoon",
+      "nordic_fjord",
+      "siren_sea_grotto"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 1750,
       "freqRange": 750,
@@ -185,16 +208,20 @@
       "burstCount": 2,
       "noteMs": 320,
       "timbre": "squawk",
-      "vibrato": 0.25
+      "vibrato": 0.25,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/seagull_cry.mp3"
   },
   {
     "id": "woodpecker_tap",
     "name": "啄木鳥叩木",
     "nameEn": "Woodpecker Tap",
     "category": "bird",
-    "icon": "🪶",
+    "icon": "🌳",
     "color": "#fb923c",
     "defaultPos": {
       "x": 9,
@@ -212,18 +239,23 @@
     "compatibleEnvironments": [
       "temperate_forest",
       "snowy_pine_ridge",
-      "tropical_rainforest"
+      "tropical_rainforest",
+      "ancient_redwood"
     ],
-    "archetype": "wood_impact",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 1150,
       "qFactor": 6.5,
       "callRateSec": 10.0,
       "burstCount": 5,
       "intervalMs": 55,
-      "timbre": "wood"
+      "timbre": "wood",
+      "sampleMode": "organic",
+      "fallbackArchetype": "wood_impact",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/woodpecker_tap.mp3"
   },
   {
     "id": "cuckoo_call",
@@ -251,7 +283,7 @@
       "alpine_valley",
       "open_meadow"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 690,
       "freqRange": 160,
@@ -259,9 +291,13 @@
       "burstCount": 2,
       "noteMs": 190,
       "timbre": "cuckoo",
-      "vibrato": 0.05
+      "vibrato": 0.05,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/cuckoo_call.mp3"
   },
   {
     "id": "eagle_screech",
@@ -287,9 +323,12 @@
       "alpine_valley",
       "desert_dunes",
       "mountain_lake",
-      "rocky_coast"
+      "rocky_coast",
+      "nordic_fjord",
+      "african_savanna",
+      "ancient_redwood"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 2150,
       "freqRange": 900,
@@ -297,9 +336,13 @@
       "burstCount": 1,
       "noteMs": 620,
       "timbre": "squawk",
-      "vibrato": 0.18
+      "vibrato": 0.18,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/eagle_screech.mp3"
   },
   {
     "id": "cricket_chirp",
@@ -326,7 +369,8 @@
       "bamboo_grove",
       "open_meadow",
       "japanese_garden",
-      "wetland_marsh"
+      "wetland_marsh",
+      "african_savanna"
     ],
     "archetype": "insect_stridulation",
     "params": {
@@ -344,7 +388,7 @@
     "name": "盛夏蟬鳴",
     "nameEn": "Summer Cicada",
     "category": "insect",
-    "icon": "🪲",
+    "icon": "🐛",
     "color": "#84cc16",
     "defaultPos": {
       "x": 6,
@@ -507,7 +551,8 @@
     "compatibleEnvironments": [
       "open_meadow",
       "desert_dunes",
-      "wetland_marsh"
+      "wetland_marsh",
+      "african_savanna"
     ],
     "archetype": "insect_stridulation",
     "params": {
@@ -580,7 +625,9 @@
       "wetland_marsh",
       "tropical_rainforest",
       "japanese_garden",
-      "mountain_lake"
+      "mountain_lake",
+      "ancient_redwood",
+      "volcanic_hotspring"
     ],
     "archetype": "amphibian_croak",
     "params": {
@@ -653,7 +700,9 @@
       "snowy_pine_ridge",
       "alpine_valley",
       "temperate_forest",
-      "open_meadow"
+      "open_meadow",
+      "nordic_fjord",
+      "ancient_redwood"
     ],
     "archetype": "wildlife_call",
     "params": {
@@ -689,7 +738,8 @@
       "temperate_forest",
       "bamboo_grove",
       "snowy_pine_ridge",
-      "open_meadow"
+      "open_meadow",
+      "ancient_redwood"
     ],
     "archetype": "wildlife_call",
     "params": {
@@ -758,7 +808,9 @@
     "movable": true,
     "compatibleEnvironments": [
       "rocky_coast",
-      "mountain_lake"
+      "mountain_lake",
+      "nordic_fjord",
+      "coral_lagoon"
     ],
     "archetype": "wildlife_call",
     "params": {
@@ -766,7 +818,8 @@
       "peakFreq": 290,
       "callRateSec": 15.5,
       "durationMs": 2600,
-      "timbre": "whale"
+      "timbre": "whale",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -830,7 +883,9 @@
       "bamboo_grove",
       "mountain_lake",
       "tropical_rainforest",
-      "japanese_garden"
+      "japanese_garden",
+      "ancient_redwood",
+      "volcanic_hotspring"
     ],
     "archetype": "water_texture",
     "params": {
@@ -906,7 +961,8 @@
       "lowFreq": 950,
       "highFreq": 2400,
       "bubbleRate": 0.42,
-      "timbre": "drip"
+      "timbre": "drip",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -942,7 +998,8 @@
       "bedFreq": 220,
       "popRate": 12,
       "popFreq": 3200,
-      "timbre": "fire"
+      "timbre": "fire",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -1021,7 +1078,7 @@
     "name": "落石滾動",
     "nameEn": "Rolling Boulders",
     "category": "nature",
-    "icon": "🪨",
+    "icon": "⛰️",
     "color": "#a8a29e",
     "defaultPos": {
       "x": -14,
@@ -1040,7 +1097,8 @@
       "alpine_valley",
       "limestone_cave",
       "rocky_coast",
-      "desert_dunes"
+      "desert_dunes",
+      "volcanic_hotspring"
     ],
     "archetype": "wood_impact",
     "params": {
@@ -1049,7 +1107,8 @@
       "callRateSec": 12.0,
       "burstCount": 5,
       "intervalMs": 135,
-      "timbre": "stone"
+      "timbre": "stone",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -1152,9 +1211,10 @@
     "defaultVolume": 0.84,
     "defaultMotion": {
       "pattern": "linear_loop",
-      "speed": 28,
-      "radius": 34,
-      "elevAmp": 0
+      "speed": 26,
+      "radius": 75,
+      "elevAmp": 0,
+      "passCooldownSec": 42
     },
     "movable": true,
     "compatibleEnvironments": [
@@ -1187,9 +1247,10 @@
     "defaultVolume": 0.86,
     "defaultMotion": {
       "pattern": "linear_loop",
-      "speed": 36,
-      "radius": 42,
-      "elevAmp": 1.5
+      "speed": 34,
+      "radius": 85,
+      "elevAmp": 1.5,
+      "passCooldownSec": 48
     },
     "movable": true,
     "compatibleEnvironments": [
@@ -1289,7 +1350,7 @@
     "name": "山谷竹笛",
     "nameEn": "Valley Bamboo Flute",
     "category": "human_moving",
-    "icon": "🪈",
+    "icon": "🎶",
     "color": "#e879f9",
     "defaultPos": {
       "x": 12,
@@ -1353,7 +1414,7 @@
       "japanese_garden",
       "open_meadow"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 520,
       "freqRange": 110,
@@ -1361,9 +1422,13 @@
       "burstCount": 2,
       "noteMs": 260,
       "timbre": "coo",
-      "vibrato": 0.08
+      "vibrato": 0.08,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/pigeon_coo.mp3"
   },
   {
     "id": "wild_duck_quack",
@@ -1390,7 +1455,7 @@
       "mountain_lake",
       "japanese_garden"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 780,
       "freqRange": 200,
@@ -1398,9 +1463,13 @@
       "burstCount": 2,
       "noteMs": 150,
       "timbre": "quack",
-      "vibrato": 0.1
+      "vibrato": 0.1,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/wild_duck_quack.mp3"
   },
   {
     "id": "lake_loon_call",
@@ -1425,9 +1494,10 @@
     "compatibleEnvironments": [
       "mountain_lake",
       "wetland_marsh",
-      "alpine_valley"
+      "alpine_valley",
+      "nordic_fjord"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 860,
       "freqRange": 260,
@@ -1435,9 +1505,13 @@
       "burstCount": 1,
       "noteMs": 1100,
       "timbre": "loon",
-      "vibrato": 0.25
+      "vibrato": 0.25,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/lake_loon_call.mp3"
   },
   {
     "id": "swallow_twitter",
@@ -1463,9 +1537,11 @@
       "open_meadow",
       "mountain_lake",
       "bamboo_grove",
-      "japanese_garden"
+      "japanese_garden",
+      "limestone_cave",
+      "siren_sea_grotto"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 4200,
       "freqRange": 1600,
@@ -1473,9 +1549,13 @@
       "burstCount": 2,
       "noteMs": 65,
       "timbre": "chirp",
-      "vibrato": 0.2
+      "vibrato": 0.2,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/swallow_twitter.mp3"
   },
   {
     "id": "peacock_call",
@@ -1500,9 +1580,10 @@
     "compatibleEnvironments": [
       "tropical_rainforest",
       "japanese_garden",
-      "bamboo_grove"
+      "bamboo_grove",
+      "coral_lagoon"
     ],
-    "archetype": "bird_chirp",
+    "archetype": "audio_sample",
     "params": {
       "baseFreq": 1380,
       "freqRange": 520,
@@ -1510,9 +1591,13 @@
       "burstCount": 2,
       "noteMs": 520,
       "timbre": "squawk",
-      "vibrato": 0.28
+      "vibrato": 0.28,
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
     },
-    "audioFile": null
+    "audioFile": "/assets/audio/birds/peacock_call.mp3"
   },
   {
     "id": "bell_cricket",
@@ -1556,7 +1641,7 @@
     "name": "寒蟬暮鳴",
     "nameEn": "Evening Cicada",
     "category": "insect",
-    "icon": "🪲",
+    "icon": "🐞",
     "color": "#f59e0b",
     "defaultPos": {
       "x": -9,
@@ -1593,7 +1678,7 @@
     "name": "蜻蜓掠翼",
     "nameEn": "Dragonfly Wing Flutter",
     "category": "insect",
-    "icon": "🪰",
+    "icon": "🦋",
     "color": "#22d3ee",
     "defaultPos": {
       "x": -2.5,
@@ -1752,7 +1837,9 @@
     },
     "movable": true,
     "compatibleEnvironments": [
-      "rocky_coast"
+      "rocky_coast",
+      "coral_lagoon",
+      "nordic_fjord"
     ],
     "archetype": "wildlife_call",
     "params": {
@@ -1760,7 +1847,8 @@
       "peakFreq": 6900,
       "callRateSec": 8.2,
       "durationMs": 280,
-      "timbre": "sonar"
+      "timbre": "sonar",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -1788,7 +1876,9 @@
       "temperate_forest",
       "alpine_valley",
       "snowy_pine_ridge",
-      "mountain_lake"
+      "mountain_lake",
+      "ancient_redwood",
+      "nordic_fjord"
     ],
     "archetype": "wildlife_call",
     "params": {
@@ -1860,14 +1950,16 @@
       "japanese_garden",
       "alpine_valley",
       "snowy_pine_ridge",
-      "limestone_cave"
+      "limestone_cave",
+      "volcanic_hotspring"
     ],
     "archetype": "water_texture",
     "params": {
       "lowFreq": 160,
       "highFreq": 920,
       "bubbleRate": 9,
-      "timbre": "brook"
+      "timbre": "brook",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -1876,7 +1968,7 @@
     "name": "冰川裂響",
     "nameEn": "Glacier Ice Crack",
     "category": "nature",
-    "icon": "🧊",
+    "icon": "❄️",
     "color": "#bae6fd",
     "defaultPos": {
       "x": 16,
@@ -1893,7 +1985,8 @@
     "movable": true,
     "compatibleEnvironments": [
       "snowy_pine_ridge",
-      "alpine_valley"
+      "alpine_valley",
+      "nordic_fjord"
     ],
     "archetype": "wood_impact",
     "params": {
@@ -1902,7 +1995,8 @@
       "callRateSec": 14.0,
       "burstCount": 3,
       "intervalMs": 180,
-      "timbre": "stone"
+      "timbre": "stone",
+      "timingDist": "poisson"
     },
     "audioFile": null
   },
@@ -1997,7 +2091,9 @@
       "alpine_valley",
       "desert_dunes",
       "limestone_cave",
-      "rocky_coast"
+      "rocky_coast",
+      "volcanic_hotspring",
+      "nordic_fjord"
     ],
     "archetype": "melodic_wind",
     "params": {
@@ -2029,9 +2125,10 @@
     "defaultVolume": 0.84,
     "defaultMotion": {
       "pattern": "linear_loop",
-      "speed": 26,
-      "radius": 40,
-      "elevAmp": 1.5
+      "speed": 24,
+      "radius": 75,
+      "elevAmp": 1.5,
+      "passCooldownSec": 45
     },
     "movable": true,
     "compatibleEnvironments": [
@@ -2063,9 +2160,10 @@
     "defaultVolume": 0.8,
     "defaultMotion": {
       "pattern": "linear_loop",
-      "speed": 42,
-      "radius": 52,
-      "elevAmp": 1.0
+      "speed": 40,
+      "radius": 95,
+      "elevAmp": 1.0,
+      "passCooldownSec": 58
     },
     "movable": true,
     "compatibleEnvironments": [
@@ -2097,9 +2195,10 @@
     "defaultVolume": 0.72,
     "defaultMotion": {
       "pattern": "linear_loop",
-      "speed": 24,
-      "radius": 36,
-      "elevAmp": 0
+      "speed": 22,
+      "radius": 70,
+      "elevAmp": 0,
+      "passCooldownSec": 50
     },
     "movable": true,
     "compatibleEnvironments": [
@@ -2145,7 +2244,8 @@
       "timbre": "foghorn",
       "baseFreq": 112,
       "durationMs": 2800,
-      "callRateSec": 18.5
+      "callRateSec": 22.0,
+      "timingDist": "gaussian"
     },
     "audioFile": null
   },
@@ -2232,7 +2332,7 @@
     "name": "古寺木魚",
     "nameEn": "Temple Woodblock",
     "category": "human_moving",
-    "icon": "🪘",
+    "icon": "🥁",
     "color": "#d97706",
     "defaultPos": {
       "x": 10,
@@ -2258,6 +2358,1774 @@
       "baseFreq": 690,
       "decaySec": 0.24,
       "callRateSec": 1.15
+    },
+    "audioFile": null
+  },
+  {
+    "id": "orca_call",
+    "name": "虎鯨群鳴",
+    "nameEn": "Orca Pod Call",
+    "category": "wildlife",
+    "icon": "🐋",
+    "color": "#0284c7",
+    "defaultPos": {
+      "x": -16,
+      "y": 0.4,
+      "z": -20
+    },
+    "defaultVolume": 0.78,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 5.5,
+      "radius": 20,
+      "elevAmp": 0.4
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "mountain_lake",
+      "nordic_fjord"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 540,
+      "peakFreq": 1480,
+      "callRateSec": 11.5,
+      "durationMs": 1450,
+      "timbre": "orca",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "beluga_trill",
+    "name": "白鯨清啼",
+    "nameEn": "Beluga Canary Trill",
+    "category": "wildlife",
+    "icon": "🐳",
+    "color": "#7dd3fc",
+    "defaultPos": {
+      "x": 12,
+      "y": 0.5,
+      "z": -16
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "circular_orbit",
+      "speed": 4.8,
+      "radius": 14,
+      "elevAmp": 0.6
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "mountain_lake",
+      "nordic_fjord"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 1800,
+      "peakFreq": 4200,
+      "callRateSec": 9.8,
+      "durationMs": 1200,
+      "timbre": "beluga",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "sperm_whale_clicks",
+    "name": "抹香鯨深潛聲納",
+    "nameEn": "Sperm Whale Codas",
+    "category": "wildlife",
+    "icon": "🐋",
+    "color": "#1d4ed8",
+    "defaultPos": {
+      "x": 18,
+      "y": -1.5,
+      "z": -24
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 3.2,
+      "radius": 16,
+      "elevAmp": 0.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "nordic_fjord"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 2400,
+      "peakFreq": 3400,
+      "callRateSec": 12.0,
+      "durationMs": 450,
+      "timbre": "sperm_coda",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "whale_breach_splash",
+    "name": "鯨魚躍起拍浪",
+    "nameEn": "Whale Breach Splash",
+    "category": "wildlife",
+    "icon": "🌊",
+    "color": "#38bdf8",
+    "defaultPos": {
+      "x": -14,
+      "y": 0.2,
+      "z": -22
+    },
+    "defaultVolume": 0.84,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 2.4,
+      "radius": 14,
+      "elevAmp": 0.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "mountain_lake",
+      "nordic_fjord",
+      "coral_lagoon"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 110,
+      "peakFreq": 1900,
+      "callRateSec": 26.0,
+      "durationMs": 2800,
+      "timbre": "breach_splash",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "whale_blow_spout",
+    "name": "鯨魚浮出噴氣",
+    "nameEn": "Whale Blowhole Spout",
+    "category": "wildlife",
+    "icon": "💦",
+    "color": "#0ea5e9",
+    "defaultPos": {
+      "x": 10,
+      "y": 0.3,
+      "z": -18
+    },
+    "defaultVolume": 0.78,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 3.0,
+      "radius": 15,
+      "elevAmp": 0.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "mountain_lake",
+      "nordic_fjord",
+      "coral_lagoon"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 360,
+      "peakFreq": 1500,
+      "callRateSec": 19.0,
+      "durationMs": 1400,
+      "timbre": "blow_spout",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "pine_needles_sough",
+    "name": "針葉松濤風吟",
+    "nameEn": "Pine Needles Sough",
+    "category": "nature",
+    "icon": "🌲",
+    "color": "#10b981",
+    "defaultPos": {
+      "x": -9,
+      "y": 6.5,
+      "z": -10
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "snowy_pine_ridge",
+      "alpine_valley",
+      "nordic_fjord",
+      "ancient_redwood"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 1150,
+      "popRate": 0.45,
+      "popFreq": 1350,
+      "timbre": "pine_sough",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "broadleaf_canopy_rustle",
+    "name": "闊葉林冠風響",
+    "nameEn": "Broadleaf Canopy Rustle",
+    "category": "nature",
+    "icon": "🌳",
+    "color": "#22c55e",
+    "defaultPos": {
+      "x": 8,
+      "y": 6.0,
+      "z": -8
+    },
+    "defaultVolume": 0.7,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "tropical_rainforest",
+      "japanese_garden",
+      "ancient_redwood"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 2200,
+      "popRate": 0.85,
+      "popFreq": 2900,
+      "timbre": "broadleaf",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "aspen_leaves_shimmer",
+    "name": "白楊顫葉細語",
+    "nameEn": "Aspen Leaves Shimmer",
+    "category": "nature",
+    "icon": "🍃",
+    "color": "#84cc16",
+    "defaultPos": {
+      "x": -6,
+      "y": 5.5,
+      "z": 8
+    },
+    "defaultVolume": 0.66,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "open_meadow",
+      "mountain_lake",
+      "alpine_valley"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 4400,
+      "popRate": 1.35,
+      "popFreq": 4800,
+      "timbre": "aspen",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "bamboo_leaves_whisper",
+    "name": "竹葉婆娑細響",
+    "nameEn": "Bamboo Leaves Whisper",
+    "category": "nature",
+    "icon": "🎋",
+    "color": "#4ade80",
+    "defaultPos": {
+      "x": 7,
+      "y": 5.0,
+      "z": 6
+    },
+    "defaultVolume": 0.68,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "bamboo_grove",
+      "japanese_garden",
+      "tropical_rainforest"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 3500,
+      "popRate": 1.0,
+      "popFreq": 3900,
+      "timbre": "bamboo_leaf",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "palm_fronds_rustle",
+    "name": "棕櫚寬葉拍風",
+    "nameEn": "Palm Fronds Rustle",
+    "category": "nature",
+    "icon": "🌴",
+    "color": "#14b8a6",
+    "defaultPos": {
+      "x": -10,
+      "y": 5.2,
+      "z": -6
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "tropical_rainforest",
+      "desert_dunes",
+      "coral_lagoon"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 720,
+      "popRate": 0.9,
+      "popFreq": 1500,
+      "timbre": "palm_fronds",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "sea_lion_bark",
+    "name": "礁岩海獅吠鳴",
+    "nameEn": "Sea Lion Bark",
+    "category": "wildlife",
+    "icon": "🐾",
+    "color": "#0284c7",
+    "defaultPos": {
+      "x": 16,
+      "y": 0.5,
+      "z": -16
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 2.2,
+      "radius": 9,
+      "elevAmp": 0.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "nordic_fjord"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 165,
+      "peakFreq": 410,
+      "callRateSec": 11.0,
+      "durationMs": 950,
+      "timbre": "sealion",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "alpine_marmot_whistle",
+    "name": "高山土撥鼠警戒哨",
+    "nameEn": "Alpine Marmot Whistle",
+    "category": "wildlife",
+    "icon": "🐿️",
+    "color": "#f59e0b",
+    "defaultPos": {
+      "x": -11,
+      "y": 1.2,
+      "z": 10
+    },
+    "defaultVolume": 0.7,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "alpine_valley",
+      "snowy_pine_ridge",
+      "open_meadow"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 2450,
+      "peakFreq": 3350,
+      "callRateSec": 13.5,
+      "durationMs": 320,
+      "timbre": "marmot",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "mountain_bear_growl",
+    "name": "深山黑熊低吼",
+    "nameEn": "Mountain Bear Growl",
+    "category": "wildlife",
+    "icon": "🐻",
+    "color": "#78350f",
+    "defaultPos": {
+      "x": -18,
+      "y": 1.1,
+      "z": 14
+    },
+    "defaultVolume": 0.78,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 1.8,
+      "radius": 10,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "alpine_valley",
+      "snowy_pine_ridge",
+      "ancient_redwood",
+      "nordic_fjord"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 92,
+      "peakFreq": 220,
+      "callRateSec": 19.0,
+      "durationMs": 1400,
+      "timbre": "bear_growl",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "squirrel_chatter",
+    "name": "松鼠林間啁叫",
+    "nameEn": "Squirrel Chatter",
+    "category": "wildlife",
+    "icon": "🐿️",
+    "color": "#ea580c",
+    "defaultPos": {
+      "x": 6,
+      "y": 4.2,
+      "z": -5
+    },
+    "defaultVolume": 0.68,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 3.4,
+      "radius": 8,
+      "elevAmp": 1.0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "bamboo_grove",
+      "snowy_pine_ridge",
+      "japanese_garden",
+      "ancient_redwood"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 1450,
+      "peakFreq": 2950,
+      "callRateSec": 10.5,
+      "durationMs": 650,
+      "timbre": "squirrel",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "macaque_chatter",
+    "name": "山林獼猴群嘯",
+    "nameEn": "Mountain Macaque Chatter",
+    "category": "wildlife",
+    "icon": "🐒",
+    "color": "#d97706",
+    "defaultPos": {
+      "x": 12,
+      "y": 4.8,
+      "z": 9
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 3.2,
+      "radius": 11,
+      "elevAmp": 1.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "tropical_rainforest",
+      "bamboo_grove",
+      "alpine_valley"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 520,
+      "peakFreq": 1480,
+      "callRateSec": 13.0,
+      "durationMs": 950,
+      "timbre": "monkey",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "gibbon_whoop",
+    "name": "雨林長臂猿清嘯",
+    "nameEn": "Rainforest Gibbon Whoop",
+    "category": "wildlife",
+    "icon": "🐵",
+    "color": "#16a34a",
+    "defaultPos": {
+      "x": -14,
+      "y": 8.0,
+      "z": -12
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "circular_orbit",
+      "speed": 4.2,
+      "radius": 14,
+      "elevAmp": 1.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "tropical_rainforest",
+      "bamboo_grove"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 540,
+      "peakFreq": 1420,
+      "callRateSec": 16.5,
+      "durationMs": 1800,
+      "timbre": "gibbon",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "coyote_yip",
+    "name": "荒漠郊狼夜鳴",
+    "nameEn": "Desert Coyote Yip",
+    "category": "wildlife",
+    "icon": "🐺",
+    "color": "#ca8a04",
+    "defaultPos": {
+      "x": -20,
+      "y": 1.0,
+      "z": 16
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 3.6,
+      "radius": 15,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "desert_dunes",
+      "open_meadow",
+      "alpine_valley",
+      "african_savanna"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 480,
+      "peakFreq": 1120,
+      "callRateSec": 17.0,
+      "durationMs": 1400,
+      "timbre": "coyote",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "wild_boar_grunt",
+    "name": "山林野豬低哼",
+    "nameEn": "Wild Boar Grunt",
+    "category": "wildlife",
+    "icon": "🐗",
+    "color": "#92400e",
+    "defaultPos": {
+      "x": 11,
+      "y": 0.6,
+      "z": 12
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 2.4,
+      "radius": 9,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "bamboo_grove",
+      "wetland_marsh"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 115,
+      "peakFreq": 280,
+      "callRateSec": 12.5,
+      "durationMs": 620,
+      "timbre": "boar",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "red_crowned_crane",
+    "name": "濕地丹頂鶴長鳴",
+    "nameEn": "Red-Crowned Crane Call",
+    "category": "wildlife",
+    "icon": "🕊️",
+    "color": "#e11d48",
+    "defaultPos": {
+      "x": -12,
+      "y": 1.8,
+      "z": -14
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 6,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "wetland_marsh",
+      "mountain_lake",
+      "japanese_garden"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 780,
+      "peakFreq": 1380,
+      "callRateSec": 15.0,
+      "durationMs": 1250,
+      "timbre": "crane",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "sandpiper_peep",
+    "name": "海濱鷸鳥輕鳴",
+    "nameEn": "Coastal Sandpiper Peep",
+    "category": "wildlife",
+    "icon": "🐤",
+    "color": "#38bdf8",
+    "defaultPos": {
+      "x": -8,
+      "y": 0.4,
+      "z": -9
+    },
+    "defaultVolume": 0.68,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 3.5,
+      "radius": 10,
+      "elevAmp": 0.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "wetland_marsh",
+      "mountain_lake",
+      "coral_lagoon"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 2750,
+      "peakFreq": 4100,
+      "callRateSec": 8.5,
+      "durationMs": 420,
+      "timbre": "sandpiper",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "rainforest_tree_toad",
+    "name": "雨林角蟾夜鳴",
+    "nameEn": "Rainforest Horned Toad",
+    "category": "wildlife",
+    "icon": "🐸",
+    "color": "#15803d",
+    "defaultPos": {
+      "x": 5,
+      "y": 0.5,
+      "z": 7
+    },
+    "defaultVolume": 0.7,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 2,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "tropical_rainforest",
+      "wetland_marsh",
+      "limestone_cave",
+      "ancient_redwood"
+    ],
+    "archetype": "amphibian_croak",
+    "params": {
+      "baseFreq": 390,
+      "formantFreq": 1050,
+      "callRateSec": 7.5,
+      "burstCount": 3,
+      "noteMs": 110,
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "rattlesnake_rattle",
+    "name": "荒漠響尾蛇警訊",
+    "nameEn": "Desert Rattlesnake Rattle",
+    "category": "wildlife",
+    "icon": "🐍",
+    "color": "#b45309",
+    "defaultPos": {
+      "x": 9,
+      "y": 0.2,
+      "z": 6
+    },
+    "defaultVolume": 0.68,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 2,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "desert_dunes",
+      "open_meadow"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 3600,
+      "peakFreq": 6800,
+      "callRateSec": 16.0,
+      "durationMs": 1350,
+      "timbre": "rattle",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "gentle_shore_waves",
+    "name": "柔和海浪拍沙",
+    "nameEn": "Gentle Shore Waves",
+    "category": "nature",
+    "icon": "🌊",
+    "color": "#38bdf8",
+    "defaultPos": {
+      "x": -11,
+      "y": 0.2,
+      "z": -12
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "coral_lagoon",
+      "rocky_coast",
+      "nordic_fjord"
+    ],
+    "archetype": "water_texture",
+    "params": {
+      "lowFreq": 160,
+      "highFreq": 1950,
+      "bubbleRate": 0,
+      "callRateSec": 5.6,
+      "timbre": "shore_waves",
+      "timingDist": "gaussian"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "fjord_water_lap",
+    "name": "峽灣冷水拍岸",
+    "nameEn": "Fjord Water Lap",
+    "category": "nature",
+    "icon": "💧",
+    "color": "#0ea5e9",
+    "defaultPos": {
+      "x": 10,
+      "y": 0.1,
+      "z": -9
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 2,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "nordic_fjord",
+      "mountain_lake",
+      "rocky_coast"
+    ],
+    "archetype": "water_texture",
+    "params": {
+      "lowFreq": 260,
+      "highFreq": 1100,
+      "bubbleRate": 0,
+      "callRateSec": 2.6,
+      "timbre": "water_lap",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "geothermal_steam_vent",
+    "name": "地熱蒸氣噴口",
+    "nameEn": "Geothermal Steam Vent",
+    "category": "nature",
+    "icon": "💨",
+    "color": "#fb923c",
+    "defaultPos": {
+      "x": -7,
+      "y": 0.8,
+      "z": -6
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 2,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "volcanic_hotspring",
+      "limestone_cave"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 2200,
+      "callRateSec": 5.2,
+      "timbre": "steam_vent",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "savanna_grass_wind",
+    "name": "草原枯草風浪",
+    "nameEn": "Savanna Grass Wind",
+    "category": "nature",
+    "icon": "🌾",
+    "color": "#eab308",
+    "defaultPos": {
+      "x": 6,
+      "y": 1.2,
+      "z": -8
+    },
+    "defaultVolume": 0.68,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "african_savanna",
+      "open_meadow",
+      "desert_dunes"
+    ],
+    "archetype": "fire_foliage",
+    "params": {
+      "bedFreq": 3400,
+      "popRate": 0.7,
+      "timbre": "grass_wind",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "forest_stream_rapids",
+    "name": "山澗急流湧石",
+    "nameEn": "Forest Stream Rapids",
+    "category": "nature",
+    "icon": "💧",
+    "color": "#2dd4bf",
+    "defaultPos": {
+      "x": -8,
+      "y": 0.3,
+      "z": 5
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "ancient_redwood",
+      "temperate_forest",
+      "alpine_valley",
+      "volcanic_hotspring"
+    ],
+    "archetype": "water_texture",
+    "params": {
+      "lowFreq": 180,
+      "highFreq": 3200,
+      "bubbleRate": 7,
+      "timbre": "rapids",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "african_lion_roar",
+    "name": "草原雄獅遠吼",
+    "nameEn": "African Lion Roar",
+    "category": "wildlife",
+    "icon": "🦁",
+    "color": "#d97706",
+    "defaultPos": {
+      "x": -22,
+      "y": 1.2,
+      "z": 16
+    },
+    "defaultVolume": 0.8,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 1.8,
+      "radius": 14,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "african_savanna"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 74,
+      "peakFreq": 185,
+      "callRateSec": 21.0,
+      "durationMs": 2800,
+      "timbre": "lion_roar",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "savanna_elephant_trumpet",
+    "name": "草原象群長鳴",
+    "nameEn": "Elephant Trumpet",
+    "category": "wildlife",
+    "icon": "🐘",
+    "color": "#94a3b8",
+    "defaultPos": {
+      "x": 18,
+      "y": 2.4,
+      "z": -14
+    },
+    "defaultVolume": 0.78,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 2.2,
+      "radius": 14,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "african_savanna"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 310,
+      "peakFreq": 860,
+      "callRateSec": 19.5,
+      "durationMs": 1450,
+      "timbre": "elephant",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "hyena_whoop",
+    "name": "稀樹草原鬣狗呼喚",
+    "nameEn": "Spotted Hyena Whoop",
+    "category": "wildlife",
+    "icon": "🐾",
+    "color": "#ca8a04",
+    "defaultPos": {
+      "x": -14,
+      "y": 1.0,
+      "z": -18
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 3.4,
+      "radius": 13,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "african_savanna",
+      "desert_dunes"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 250,
+      "peakFreq": 720,
+      "callRateSec": 16.0,
+      "durationMs": 1250,
+      "timbre": "hyena_whoop",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "arctic_seal_call",
+    "name": "極地海豹冰下吟唱",
+    "nameEn": "Arctic Seal Trill",
+    "category": "wildlife",
+    "icon": "🐳",
+    "color": "#60a5fa",
+    "defaultPos": {
+      "x": 14,
+      "y": -0.6,
+      "z": -18
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "circular_orbit",
+      "speed": 3.8,
+      "radius": 16,
+      "elevAmp": 0.4
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "nordic_fjord",
+      "rocky_coast"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 260,
+      "peakFreq": 1750,
+      "callRateSec": 14.5,
+      "durationMs": 2200,
+      "timbre": "arctic_seal",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "tropical_macaw",
+    "name": "熱帶金剛鸚鵡群啼",
+    "nameEn": "Tropical Macaw Call",
+    "category": "wildlife",
+    "icon": "🐦",
+    "color": "#f43f5e",
+    "defaultPos": {
+      "x": 9,
+      "y": 9.5,
+      "z": -8
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "figure_eight",
+      "speed": 7.5,
+      "radius": 13,
+      "elevAmp": 2.0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "coral_lagoon",
+      "tropical_rainforest"
+    ],
+    "archetype": "wildlife_call",
+    "params": {
+      "baseFreq": 920,
+      "peakFreq": 2350,
+      "callRateSec": 11.5,
+      "durationMs": 780,
+      "timbre": "macaw",
+      "timingDist": "poisson"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "bush_warbler",
+    "name": "山谷日本樹鶯",
+    "nameEn": "Japanese Bush Warbler",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#34d399",
+    "defaultPos": {
+      "x": -8,
+      "y": 5.5,
+      "z": -6
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "bamboo_grove",
+      "japanese_garden",
+      "volcanic_hotspring",
+      "temperate_forest"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 2100,
+      "freqRange": 1200,
+      "callRateSec": 9.5,
+      "burstCount": 2,
+      "noteMs": 220,
+      "timbre": "trill",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/bush_warbler.mp3"
+  },
+  {
+    "id": "great_tit",
+    "name": "白頰山雀清鳴",
+    "nameEn": "Great Tit",
+    "category": "bird",
+    "icon": "🐤",
+    "color": "#a3e635",
+    "defaultPos": {
+      "x": 7,
+      "y": 5.8,
+      "z": -5
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "japanese_garden",
+      "bamboo_grove",
+      "ancient_redwood",
+      "nordic_fjord",
+      "snowy_pine_ridge"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 3400,
+      "freqRange": 1100,
+      "callRateSec": 7.5,
+      "burstCount": 3,
+      "noteMs": 110,
+      "timbre": "chirp",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/great_tit.mp3"
+  },
+  {
+    "id": "robin_song",
+    "name": "林間知更鳥",
+    "nameEn": "European Robin",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#fb923c",
+    "defaultPos": {
+      "x": -6,
+      "y": 4.8,
+      "z": 5
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "temperate_forest",
+      "ancient_redwood",
+      "japanese_garden",
+      "volcanic_hotspring"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 2800,
+      "freqRange": 1600,
+      "callRateSec": 8.8,
+      "burstCount": 3,
+      "noteMs": 140,
+      "timbre": "trill",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/robin_song.mp3"
+  },
+  {
+    "id": "blackbird_melody",
+    "name": "紅杉烏鶇清唱",
+    "nameEn": "Common Blackbird",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#6ee7b7",
+    "defaultPos": {
+      "x": 9,
+      "y": 7.2,
+      "z": -8
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 5,
+      "elevAmp": 0.6
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "ancient_redwood",
+      "temperate_forest",
+      "mountain_lake",
+      "volcanic_hotspring",
+      "open_meadow"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 2200,
+      "freqRange": 1400,
+      "callRateSec": 9.8,
+      "burstCount": 3,
+      "noteMs": 180,
+      "timbre": "trill",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/blackbird_melody.mp3"
+  },
+  {
+    "id": "skylark_song",
+    "name": "草原雲雀高歌",
+    "nameEn": "Eurasian Skylark",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#facc15",
+    "defaultPos": {
+      "x": 0,
+      "y": 14.0,
+      "z": -10
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "circular_orbit",
+      "speed": 8.0,
+      "radius": 16,
+      "elevAmp": 3.0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "open_meadow",
+      "african_savanna",
+      "alpine_valley"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 3600,
+      "freqRange": 1800,
+      "callRateSec": 8.5,
+      "burstCount": 4,
+      "noteMs": 110,
+      "timbre": "trill",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/skylark_song.mp3"
+  },
+  {
+    "id": "raven_croak",
+    "name": "峽灣雪嶺渡鴉",
+    "nameEn": "Common Raven",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#64748b",
+    "defaultPos": {
+      "x": -12,
+      "y": 12.0,
+      "z": -10
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 9.0,
+      "radius": 18,
+      "elevAmp": 2.0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "nordic_fjord",
+      "snowy_pine_ridge",
+      "alpine_valley",
+      "desert_dunes",
+      "volcanic_hotspring"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 520,
+      "freqRange": 180,
+      "callRateSec": 12.0,
+      "burstCount": 2,
+      "noteMs": 280,
+      "timbre": "caw",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/raven_croak.mp3"
+  },
+  {
+    "id": "oystercatcher_call",
+    "name": "海岸蠣鷸長嘯",
+    "nameEn": "Eurasian Oystercatcher",
+    "category": "bird",
+    "icon": "🕊️",
+    "color": "#38bdf8",
+    "defaultPos": {
+      "x": 11,
+      "y": 5.5,
+      "z": -11
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "ping_pong",
+      "speed": 6.5,
+      "radius": 14,
+      "elevAmp": 1.0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "coral_lagoon",
+      "nordic_fjord",
+      "wetland_marsh"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 2400,
+      "freqRange": 900,
+      "callRateSec": 9.2,
+      "burstCount": 3,
+      "noteMs": 130,
+      "timbre": "chirp",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/oystercatcher_call.mp3"
+  },
+  {
+    "id": "curlew_shore",
+    "name": "海濱白腰杓鷸",
+    "nameEn": "Eurasian Curlew",
+    "category": "bird",
+    "icon": "🕊️",
+    "color": "#7dd3fc",
+    "defaultPos": {
+      "x": -11,
+      "y": 2.5,
+      "z": -12
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "random_wander",
+      "speed": 4.2,
+      "radius": 14,
+      "elevAmp": 0.8
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "rocky_coast",
+      "coral_lagoon",
+      "wetland_marsh",
+      "nordic_fjord",
+      "open_meadow"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 1650,
+      "freqRange": 750,
+      "callRateSec": 10.5,
+      "burstCount": 2,
+      "noteMs": 280,
+      "timbre": "trill",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/curlew_shore.mp3"
+  },
+  {
+    "id": "kingfisher_whistle",
+    "name": "水畔翠鳥清哨",
+    "nameEn": "Common Kingfisher",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#06b6d4",
+    "defaultPos": {
+      "x": 6,
+      "y": 2.8,
+      "z": -7
+    },
+    "defaultVolume": 0.72,
+    "defaultMotion": {
+      "pattern": "figure_eight",
+      "speed": 9.5,
+      "radius": 12,
+      "elevAmp": 1.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "wetland_marsh",
+      "mountain_lake",
+      "japanese_garden",
+      "coral_lagoon",
+      "bamboo_grove",
+      "volcanic_hotspring"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 4100,
+      "freqRange": 900,
+      "callRateSec": 8.6,
+      "burstCount": 2,
+      "noteMs": 120,
+      "timbre": "chirp",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/kingfisher_whistle.mp3"
+  },
+  {
+    "id": "grey_heron",
+    "name": "沼澤蒼鷺低鳴",
+    "nameEn": "Grey Heron",
+    "category": "bird",
+    "icon": "🕊️",
+    "color": "#94a3b8",
+    "defaultPos": {
+      "x": -9,
+      "y": 1.8,
+      "z": -10
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0.2
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "wetland_marsh",
+      "mountain_lake",
+      "rocky_coast",
+      "coral_lagoon"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 620,
+      "freqRange": 190,
+      "callRateSec": 13.5,
+      "burstCount": 1,
+      "noteMs": 380,
+      "timbre": "caw",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/grey_heron.mp3"
+  },
+  {
+    "id": "hoopoe_call",
+    "name": "荒漠戴勝三連鳴",
+    "nameEn": "Eurasian Hoopoe",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#f59e0b",
+    "defaultPos": {
+      "x": 8,
+      "y": 4.2,
+      "z": 6
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0.4
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "desert_dunes",
+      "african_savanna",
+      "open_meadow"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 660,
+      "freqRange": 140,
+      "callRateSec": 10.5,
+      "burstCount": 3,
+      "noteMs": 190,
+      "timbre": "coo",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/hoopoe_call.mp3"
+  },
+  {
+    "id": "kookaburra_laugh",
+    "name": "雨林笑翠鳥歡鳴",
+    "nameEn": "Laughing Kookaburra",
+    "category": "bird",
+    "icon": "🐦",
+    "color": "#fb7185",
+    "defaultPos": {
+      "x": -10,
+      "y": 7.5,
+      "z": -7
+    },
+    "defaultVolume": 0.76,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 4,
+      "elevAmp": 0.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "tropical_rainforest",
+      "african_savanna",
+      "coral_lagoon"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 1400,
+      "freqRange": 750,
+      "callRateSec": 14.0,
+      "burstCount": 5,
+      "noteMs": 120,
+      "timbre": "squawk",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/kookaburra_laugh.mp3"
+  },
+  {
+    "id": "barn_owl_cave",
+    "name": "洞穴倉鴞夜嘯",
+    "nameEn": "Western Barn Owl",
+    "category": "bird",
+    "icon": "🦉",
+    "color": "#c084fc",
+    "defaultPos": {
+      "x": -8,
+      "y": 6.5,
+      "z": -5
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "figure_eight",
+      "speed": 6.0,
+      "radius": 10,
+      "elevAmp": 1.5
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "limestone_cave",
+      "volcanic_hotspring",
+      "desert_dunes",
+      "ancient_redwood",
+      "siren_sea_grotto"
+    ],
+    "archetype": "audio_sample",
+    "params": {
+      "baseFreq": 1850,
+      "freqRange": 650,
+      "callRateSec": 14.5,
+      "burstCount": 1,
+      "noteMs": 620,
+      "timbre": "squawk",
+      "sampleMode": "organic",
+      "fallbackArchetype": "bird_chirp",
+      "pitchJitter": 0.035,
+      "sampleGain": 1.0
+    },
+    "audioFile": "/assets/audio/birds/barn_owl_cave.mp3"
+  },
+  {
+    "id": "cave_tide_echo",
+    "name": "海窟潮汐迴響",
+    "nameEn": "Sea Cave Tide Echo",
+    "category": "nature",
+    "icon": "🌊",
+    "color": "#38bdf8",
+    "defaultPos": {
+      "x": -11,
+      "y": 0.0,
+      "z": -13
+    },
+    "defaultVolume": 0.78,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 3,
+      "elevAmp": 0
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "siren_sea_grotto",
+      "limestone_cave",
+      "rocky_coast",
+      "nordic_fjord"
+    ],
+    "archetype": "water_texture",
+    "params": {
+      "lowFreq": 95,
+      "highFreq": 780,
+      "bubbleRate": 0,
+      "callRateSec": 6.8,
+      "timbre": "cave_tide",
+      "timingDist": "gaussian"
+    },
+    "audioFile": null
+  },
+  {
+    "id": "siren_cave_singing",
+    "name": "海妖洞穴空靈吟唱",
+    "nameEn": "Siren Cave Vocalise",
+    "category": "human_moving",
+    "icon": "🎶",
+    "color": "#a78bfa",
+    "defaultPos": {
+      "x": 0,
+      "y": 2.6,
+      "z": -9.5
+    },
+    "defaultVolume": 0.74,
+    "defaultMotion": {
+      "pattern": "static",
+      "speed": 0,
+      "radius": 2,
+      "elevAmp": 0.3
+    },
+    "movable": true,
+    "compatibleEnvironments": [
+      "siren_sea_grotto",
+      "limestone_cave",
+      "rocky_coast",
+      "nordic_fjord"
+    ],
+    "archetype": "melodic_wind",
+    "params": {
+      "baseFreq": 392.0,
+      "scaleSemitones": [
+        0,
+        2,
+        3,
+        7,
+        10,
+        12,
+        14,
+        15
+      ],
+      "noteMs": 1450,
+      "callRateSec": 9.8,
+      "breathMix": 0.085,
+      "timbre": "siren_voice",
+      "timingDist": "gaussian"
     },
     "audioFile": null
   }

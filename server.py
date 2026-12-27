@@ -6,10 +6,12 @@ Serves static web UI + /db JSON files + REST API backed by JSON & SQLite.
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime
 import json
 import mimetypes
 import os
+import queue
 import sys
 import threading
 import urllib.parse
@@ -47,7 +49,224 @@ from core import system_config  # noqa: E402
 
 DB_LOCK = threading.Lock()
 MUSIC_LOCK = threading.Lock()
-ACTIVE_PORT = 8765
+AGENT_LOCK = threading.Lock()
+AGENT_COMMAND_SEQ = 0
+AGENT_COMMAND_LOG: collections.deque[dict[str, Any]] = collections.deque(maxlen=120)
+AGENT_SUBSCRIBERS: set[queue.Queue[dict[str, Any]]] = set()
+AGENT_LIVE_STATE: dict[str, Any] = {"updatedAt": None, "state": None}
+ACTIVE_PORT = 16350
+MAX_LAST_STATE_BYTES = 1_000_000
+
+
+def _now_iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def _atomic_write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _last_state_path() -> Path:
+    return DB_DIR / "last_state.json"
+
+
+def _playlist_meta_path() -> Path:
+    return MUSIC_DIR / "playlist.json"
+
+
+def _load_and_reconcile_playlist(save_if_changed: bool = True) -> dict[str, Any]:
+    MUSIC_DIR.mkdir(parents=True, exist_ok=True)
+    meta_path = _playlist_meta_path()
+    meta_exists = meta_path.is_file()
+    saved_tracks: list[dict[str, Any]] = []
+    last_track_name: str | None = None
+    prev_updated_at: str | None = None
+
+    if meta_exists:
+        try:
+            raw = json.loads(meta_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                if isinstance(raw.get("tracks"), list):
+                    saved_tracks = [t for t in raw["tracks"] if isinstance(t, dict) and t.get("name")]
+                lt = raw.get("lastTrackName")
+                last_track_name = str(lt) if isinstance(lt, str) and lt else None
+                prev_updated_at = raw.get("updatedAt") if isinstance(raw.get("updatedAt"), str) else None
+        except Exception:
+            saved_tracks = []
+            last_track_name = None
+
+    disk_files: dict[str, Path] = {}
+    for f in sorted(MUSIC_DIR.iterdir(), key=lambda p: p.name.lower()):
+        if f.is_file() and f.suffix.lower() in AUDIO_EXTS:
+            disk_files[f.name] = f
+
+    now_iso = _now_iso()
+    reconciled: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    changed = False
+
+    for entry in saved_tracks:
+        name = str(entry["name"])
+        f = disk_files.get(name)
+        if not f or name in seen:
+            changed = True
+            continue
+        seen.add(name)
+        st = f.stat()
+        added_at = str(entry.get("addedAt") or now_iso)
+        item = {
+            "name": f.name,
+            "url": f"/music/{urllib.parse.quote(f.name)}",
+            "sizeBytes": st.st_size,
+            "ext": f.suffix.lower(),
+            "addedAt": added_at,
+        }
+        if (
+            entry.get("sizeBytes") != item["sizeBytes"]
+            or entry.get("ext") != item["ext"]
+            or entry.get("url") != item["url"]
+            or entry.get("addedAt") != item["addedAt"]
+        ):
+            changed = True
+        reconciled.append(item)
+
+    for name, f in disk_files.items():
+        if name in seen:
+            continue
+        seen.add(name)
+        st = f.stat()
+        reconciled.append(
+            {
+                "name": f.name,
+                "url": f"/music/{urllib.parse.quote(f.name)}",
+                "sizeBytes": st.st_size,
+                "ext": f.suffix.lower(),
+                "addedAt": now_iso,
+            }
+        )
+        changed = True
+
+    if last_track_name and last_track_name not in disk_files:
+        last_track_name = None
+        changed = True
+
+    if len(reconciled) != len(saved_tracks):
+        changed = True
+
+    meta = {
+        "version": 1,
+        "updatedAt": now_iso if (changed or not prev_updated_at) else prev_updated_at,
+        "lastTrackName": last_track_name,
+        "tracks": reconciled,
+    }
+
+    if save_if_changed and (changed or (reconciled and not meta_exists)):
+        _atomic_write_json(meta_path, meta)
+
+    return meta
+
+
+def _upsert_playlist_track(target: Path) -> dict[str, Any]:
+    meta = _load_and_reconcile_playlist(save_if_changed=False)
+    now_iso = _now_iso()
+    st = target.stat()
+    track = {
+        "name": target.name,
+        "url": f"/music/{urllib.parse.quote(target.name)}",
+        "sizeBytes": st.st_size,
+        "ext": target.suffix.lower(),
+        "addedAt": now_iso,
+    }
+    updated = False
+    new_tracks: list[dict[str, Any]] = []
+    for item in meta["tracks"]:
+        if item["name"] == target.name:
+            track["addedAt"] = str(item.get("addedAt") or now_iso)
+            new_tracks.append(track)
+            updated = True
+        else:
+            new_tracks.append(item)
+    if not updated:
+        new_tracks.append(track)
+    meta["tracks"] = new_tracks
+    if not meta.get("lastTrackName"):
+        meta["lastTrackName"] = target.name
+    meta["updatedAt"] = now_iso
+    _atomic_write_json(_playlist_meta_path(), meta)
+    return {"track": track, "playlist": meta}
+
+
+def _set_playlist_last_track(name: str | None) -> dict[str, Any]:
+    meta = _load_and_reconcile_playlist(save_if_changed=False)
+    valid_names = {t["name"] for t in meta["tracks"]}
+    clean = name if (isinstance(name, str) and name in valid_names) else None
+    meta["lastTrackName"] = clean
+    meta["updatedAt"] = _now_iso()
+    _atomic_write_json(_playlist_meta_path(), meta)
+    return meta
+
+
+def _enqueue_agent_command(action: str, payload: dict[str, Any]) -> dict[str, Any]:
+    global AGENT_COMMAND_SEQ
+    with AGENT_LOCK:
+        AGENT_COMMAND_SEQ += 1
+        cmd = {
+            "id": AGENT_COMMAND_SEQ,
+            "action": action,
+            "payload": payload,
+            "ts": _now_iso(),
+        }
+        AGENT_COMMAND_LOG.append(cmd)
+        subscribers = list(AGENT_SUBSCRIBERS)
+        for q in subscribers:
+            try:
+                q.put_nowait(cmd)
+            except queue.Full:
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    q.put_nowait(cmd)
+                except queue.Full:
+                    pass
+        delivered = len(subscribers)
+    return {"command": cmd, "deliveredClients": delivered}
+
+
+def _match_music_track(
+    tracks: list[dict[str, Any]],
+    name: str | None = None,
+    query: str | None = None,
+    index: int | None = None,
+    fallback_name: str | None = None,
+) -> dict[str, Any] | None:
+    if not tracks:
+        return None
+    if isinstance(name, str) and name.strip():
+        needle = name.strip().lower()
+        for t in tracks:
+            if t["name"].lower() == needle:
+                return t
+        return None
+    if isinstance(index, int) and not isinstance(index, bool):
+        if 0 <= index < len(tracks):
+            return tracks[index]
+        return None
+    if isinstance(query, str) and query.strip():
+        needle = query.strip().lower()
+        for t in tracks:
+            if needle in t["name"].lower():
+                return t
+        return None
+    if isinstance(fallback_name, str) and fallback_name:
+        for t in tracks:
+            if t["name"] == fallback_name:
+                return t
+    return tracks[0]
 
 
 def configure_runtime(paths: dict[str, Path]) -> None:
@@ -67,10 +286,14 @@ mimetypes.add_type("application/javascript; charset=utf-8", ".js")
 mimetypes.add_type("application/javascript; charset=utf-8", ".mjs")
 mimetypes.add_type("text/css; charset=utf-8", ".css")
 mimetypes.add_type("application/json; charset=utf-8", ".json")
+mimetypes.add_type("image/x-icon", ".ico")
+mimetypes.add_type("image/png", ".png")
+mimetypes.add_type("application/manifest+json; charset=utf-8", ".webmanifest")
 
 
 class BGMSimServer(ThreadingHTTPServer):
     allow_reuse_address = False
+    daemon_threads = True
 
 
 class BGMSimHandler(SimpleHTTPRequestHandler):
@@ -104,6 +327,23 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    def read_optional_json_body(self) -> dict[str, Any]:
+        raw_len = self.headers.get("Content-Length")
+        if not raw_len:
+            return {}
+        length = int(raw_len)
+        if length <= 0:
+            return {}
+        if length > 2_000_000:
+            raise ValueError("Request body too large")
+        raw = self.rfile.read(length)
+        if not raw.strip():
+            return {}
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Expected JSON object body")
+        return data
+
     def translate_path(self, path: str) -> str:
         parsed = urllib.parse.urlparse(path).path
         clean = urllib.parse.unquote(parsed)
@@ -122,14 +362,24 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
         return str(WEB_DIR / "__not_found__")
 
     def guess_type(self, path: str) -> str:
-        if path.endswith(".js") or path.endswith(".mjs"):
+        low = path.lower()
+        for ext, mime in AUDIO_MIME_MAP.items():
+            if low.endswith(ext):
+                return mime
+        if low.endswith(".js") or low.endswith(".mjs"):
             return "application/javascript; charset=utf-8"
-        if path.endswith(".css"):
+        if low.endswith(".css"):
             return "text/css; charset=utf-8"
-        if path.endswith(".json"):
+        if low.endswith(".json"):
             return "application/json; charset=utf-8"
-        if path.endswith(".html"):
+        if low.endswith(".html"):
             return "text/html; charset=utf-8"
+        if low.endswith(".ico"):
+            return "image/x-icon"
+        if low.endswith(".png"):
+            return "image/png"
+        if low.endswith(".webmanifest"):
+            return "application/manifest+json; charset=utf-8"
         return super().guess_type(path)
 
     def _resolve_music_file(self, raw_name: str) -> Path | None:
@@ -144,19 +394,38 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
         return candidate
 
     def _list_music_tracks(self) -> list[dict[str, Any]]:
-        MUSIC_DIR.mkdir(exist_ok=True)
-        tracks: list[dict[str, Any]] = []
-        for f in sorted(MUSIC_DIR.iterdir(), key=lambda p: p.name.lower()):
-            if f.is_file() and f.suffix.lower() in AUDIO_EXTS:
-                tracks.append(
-                    {
-                        "name": f.name,
-                        "url": f"/music/{urllib.parse.quote(f.name)}",
-                        "sizeBytes": f.stat().st_size,
-                        "ext": f.suffix.lower(),
-                    }
-                )
-        return tracks
+        meta = _load_and_reconcile_playlist(save_if_changed=True)
+        return meta["tracks"]
+
+    def _serve_agent_events(self) -> None:
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "keep-alive")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+
+        sub_q: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=64)
+        with AGENT_LOCK:
+            AGENT_SUBSCRIBERS.add(sub_q)
+        try:
+            self.wfile.write(b": connected\n\n")
+            self.wfile.flush()
+            while True:
+                try:
+                    cmd = sub_q.get(timeout=15.0)
+                    data = json.dumps(cmd, ensure_ascii=False)
+                    frame = f"id: {cmd['id']}\nevent: command\ndata: {data}\n\n".encode("utf-8")
+                    self.wfile.write(frame)
+                    self.wfile.flush()
+                except queue.Empty:
+                    self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            pass
+        finally:
+            with AGENT_LOCK:
+                AGENT_SUBSCRIBERS.discard(sub_q)
 
     def _serve_music_file(self, raw_name: str, head_only: bool = False) -> None:
         target = self._resolve_music_file(raw_name)
@@ -229,7 +498,8 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
         super().do_HEAD()
 
     def do_GET(self) -> None:  # noqa: N802
-        parsed = urllib.parse.urlparse(self.path).path
+        url = urllib.parse.urlparse(self.path)
+        parsed = url.path
 
         if parsed == "/api/music/list":
             with MUSIC_LOCK:
@@ -237,8 +507,90 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
             self.send_json(HTTPStatus.OK, tracks)
             return
 
+        if parsed == "/api/music/playlist":
+            with MUSIC_LOCK:
+                meta = _load_and_reconcile_playlist(save_if_changed=True)
+            self.send_json(HTTPStatus.OK, meta)
+            return
+
         if parsed.startswith("/music/"):
             self._serve_music_file(parsed[len("/music/") :], head_only=False)
+            return
+
+        if parsed == "/api/state/last":
+            with DB_LOCK:
+                path = _last_state_path()
+                if not path.is_file():
+                    payload = {"exists": False, "state": None}
+                else:
+                    try:
+                        saved = json.loads(path.read_text(encoding="utf-8"))
+                        if isinstance(saved, dict):
+                            payload = {"exists": True, "state": saved}
+                        else:
+                            payload = {"exists": False, "state": None}
+                    except Exception:
+                        payload = {"exists": False, "state": None}
+            self.send_json(HTTPStatus.OK, payload)
+            return
+
+        if parsed == "/api/agent/events":
+            self._serve_agent_events()
+            return
+
+        if parsed == "/api/agent/commands/poll":
+            qs = urllib.parse.parse_qs(url.query)
+            try:
+                since = int((qs.get("since") or ["0"])[0])
+            except ValueError:
+                since = 0
+            with AGENT_LOCK:
+                cmds = [c for c in AGENT_COMMAND_LOG if c["id"] > since]
+                last_id = AGENT_COMMAND_SEQ
+            self.send_json(HTTPStatus.OK, {"ok": True, "lastCommandId": last_id, "commands": cmds})
+            return
+
+        if parsed == "/api/agent/status":
+            with MUSIC_LOCK:
+                meta = _load_and_reconcile_playlist(save_if_changed=True)
+            with AGENT_LOCK:
+                connected = len(AGENT_SUBSCRIBERS)
+                last_id = AGENT_COMMAND_SEQ
+                live_state = AGENT_LIVE_STATE["state"]
+                live_updated = AGENT_LIVE_STATE["updatedAt"]
+            self.send_json(
+                HTTPStatus.OK,
+                {
+                    "ok": True,
+                    "version": system_config.APP_VERSION,
+                    "port": ACTIVE_PORT,
+                    "connectedClients": connected,
+                    "lastCommandId": last_id,
+                    "liveState": live_state,
+                    "liveStateUpdatedAt": live_updated,
+                    "musicLibrary": {
+                        "count": len(meta["tracks"]),
+                        "lastTrackName": meta.get("lastTrackName"),
+                        "tracks": meta["tracks"],
+                    },
+                    "endpoints": {
+                        "status": "GET /api/agent/status",
+                        "events": "GET /api/agent/events",
+                        "poll": "GET /api/agent/commands/poll?since=<id>",
+                        "heartbeat": "POST /api/agent/heartbeat",
+                        "musicPlay": "POST /api/agent/music/play",
+                        "musicPause": "POST /api/agent/music/pause",
+                        "musicResume": "POST /api/agent/music/resume",
+                        "musicStop": "POST /api/agent/music/stop",
+                        "musicNext": "POST /api/agent/music/next",
+                        "musicPrev": "POST /api/agent/music/prev",
+                        "musicConfig": "POST /api/agent/music/config",
+                        "scene": "POST /api/agent/scene",
+                        "engine": "POST /api/agent/engine",
+                        "command": "POST /api/agent/command",
+                    },
+                },
+            )
             return
 
         if parsed == "/api/health":
@@ -306,6 +658,54 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
 
+        if parsed == "/api/state/last":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > MAX_LAST_STATE_BYTES:
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid state payload size"})
+                    return
+                raw = self.rfile.read(length)
+                body = json.loads(raw.decode("utf-8"))
+                if not isinstance(body, dict):
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "State payload must be a JSON object"})
+                    return
+                saved_at = _now_iso()
+                body["savedAt"] = saved_at
+                with DB_LOCK:
+                    _atomic_write_json(_last_state_path(), body)
+                self.send_json(HTTPStatus.OK, {"ok": True, "savedAt": saved_at})
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/music/playlist":
+            try:
+                body = self.read_optional_json_body()
+                with MUSIC_LOCK:
+                    meta = _load_and_reconcile_playlist(save_if_changed=False)
+                    if isinstance(body.get("order"), list):
+                        by_name = {t["name"]: t for t in meta["tracks"]}
+                        reordered: list[dict[str, Any]] = []
+                        seen: set[str] = set()
+                        for raw_name in body["order"]:
+                            if isinstance(raw_name, str) and raw_name in by_name and raw_name not in seen:
+                                reordered.append(by_name[raw_name])
+                                seen.add(raw_name)
+                        for t in meta["tracks"]:
+                            if t["name"] not in seen:
+                                reordered.append(t)
+                        meta["tracks"] = reordered
+                    if "lastTrackName" in body:
+                        lt = body.get("lastTrackName")
+                        valid_names = {t["name"] for t in meta["tracks"]}
+                        meta["lastTrackName"] = lt if (isinstance(lt, str) and lt in valid_names) else None
+                    meta["updatedAt"] = _now_iso()
+                    _atomic_write_json(_playlist_meta_path(), meta)
+                self.send_json(HTTPStatus.OK, {"ok": True, "playlist": meta})
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
         if parsed == "/api/music/upload":
             try:
                 qs = urllib.parse.parse_qs(url.query)
@@ -334,13 +734,185 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                         target.unlink(missing_ok=True)
                         self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Incomplete upload body"})
                         return
-                    track = {
-                        "name": target.name,
-                        "url": f"/music/{urllib.parse.quote(target.name)}",
-                        "sizeBytes": target.stat().st_size,
-                        "ext": target.suffix.lower(),
+                    res = _upsert_playlist_track(target)
+                self.send_json(
+                    HTTPStatus.OK,
+                    {"ok": True, "track": res["track"], "tracks": res["playlist"]["tracks"]},
+                )
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/agent/heartbeat":
+            try:
+                body = self.read_optional_json_body()
+                with AGENT_LOCK:
+                    AGENT_LIVE_STATE["state"] = body
+                    AGENT_LIVE_STATE["updatedAt"] = _now_iso()
+                self.send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/agent/music/play":
+            try:
+                body = self.read_optional_json_body()
+                direct_url = body.get("url")
+                matched_track: dict[str, Any] | None = None
+                if isinstance(direct_url, str) and direct_url.strip():
+                    matched_track = {
+                        "name": str(body.get("name") or Path(urllib.parse.urlparse(direct_url).path).name or "stream"),
+                        "url": direct_url.strip(),
                     }
-                self.send_json(HTTPStatus.OK, {"ok": True, "track": track})
+                else:
+                    raw_index = body.get("index")
+                    idx_val = int(raw_index) if isinstance(raw_index, (int, float)) and not isinstance(raw_index, bool) else None
+                    with MUSIC_LOCK:
+                        meta = _load_and_reconcile_playlist(save_if_changed=True)
+                        matched_track = _match_music_track(
+                            meta["tracks"],
+                            name=body.get("name") if isinstance(body.get("name"), str) else None,
+                            query=body.get("query") if isinstance(body.get("query"), str) else None,
+                            index=idx_val,
+                            fallback_name=meta.get("lastTrackName"),
+                        )
+                        if not matched_track:
+                            self.send_json(
+                                HTTPStatus.NOT_FOUND,
+                                {
+                                    "error": "No matching track found in music/",
+                                    "availableTracks": [t["name"] for t in meta["tracks"]],
+                                },
+                            )
+                            return
+                        _set_playlist_last_track(matched_track["name"])
+
+                payload: dict[str, Any] = {
+                    "name": matched_track["name"],
+                    "url": matched_track["url"],
+                    "wakeIfPaused": body.get("wakeIfPaused", True),
+                }
+                for key in ("loop", "volume", "mode", "speakerPos", "dryLevel", "reverbSendLevel", "wetOnly"):
+                    if key in body:
+                        payload[key] = body[key]
+                queued = _enqueue_agent_command("music.play", payload)
+                self.send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "commandId": queued["command"]["id"],
+                        "deliveredClients": queued["deliveredClients"],
+                        "track": matched_track,
+                    },
+                )
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed in {
+            "/api/agent/music/pause",
+            "/api/agent/music/resume",
+            "/api/agent/music/stop",
+            "/api/agent/music/next",
+            "/api/agent/music/prev",
+            "/api/agent/music/config",
+        }:
+            try:
+                body = self.read_optional_json_body()
+                action_suffix = parsed.rsplit("/", 1)[-1]
+                queued = _enqueue_agent_command(f"music.{action_suffix}", body)
+                self.send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "commandId": queued["command"]["id"],
+                        "deliveredClients": queued["deliveredClients"],
+                    },
+                )
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/agent/scene":
+            try:
+                body = self.read_optional_json_body()
+                preset_id = body.get("presetId")
+                env_id = body.get("environmentId")
+                user_scene_id = body.get("userSceneId")
+                if not (preset_id or env_id or user_scene_id):
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Provide presetId, userSceneId, or environmentId"})
+                    return
+                with DB_LOCK:
+                    if preset_id:
+                        presets = db_manager.load_json(db_manager.FILES["presets"])
+                        if not any(p.get("id") == preset_id for p in presets):
+                            self.send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown presetId: {preset_id}"})
+                            return
+                    if env_id:
+                        envs = db_manager.load_json(db_manager.FILES["environments"])
+                        if not any(e.get("id") == env_id for e in envs):
+                            self.send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown environmentId: {env_id}"})
+                            return
+                    if user_scene_id:
+                        scenes = db_manager.load_json(db_manager.FILES["user_scenes"])
+                        if not any(s.get("id") == user_scene_id for s in scenes):
+                            self.send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown userSceneId: {user_scene_id}"})
+                            return
+                payload = dict(body)
+                payload.setdefault("wakeIfPaused", True)
+                queued = _enqueue_agent_command("scene.load", payload)
+                self.send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "commandId": queued["command"]["id"],
+                        "deliveredClients": queued["deliveredClients"],
+                    },
+                )
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/agent/engine":
+            try:
+                body = self.read_optional_json_body()
+                action = str(body.get("action") or "").strip().lower()
+                if action == "suspend":
+                    action = "pause"
+                if action not in {"pause", "resume", "toggle"}:
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "action must be pause, resume, toggle, or suspend"})
+                    return
+                queued = _enqueue_agent_command("engine.control", {"action": action})
+                self.send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "action": action,
+                        "commandId": queued["command"]["id"],
+                        "deliveredClients": queued["deliveredClients"],
+                    },
+                )
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/agent/command":
+            try:
+                body = self.read_optional_json_body()
+                action = str(body.get("action") or "").strip()
+                if not action:
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Missing action"})
+                    return
+                payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+                queued = _enqueue_agent_command(action, payload)
+                self.send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "commandId": queued["command"]["id"],
+                        "deliveredClients": queued["deliveredClients"],
+                    },
+                )
             except Exception as exc:
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
@@ -387,6 +959,15 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path).path
+        if parsed == "/api/state/last":
+            with DB_LOCK:
+                path = _last_state_path()
+                removed = path.is_file()
+                if removed:
+                    path.unlink()
+            self.send_json(HTTPStatus.OK, {"ok": True, "removed": removed})
+            return
+
         if parsed.startswith("/api/scenes/"):
             scene_id = urllib.parse.unquote(parsed[len("/api/scenes/") :]).strip("/")
             if not scene_id:
@@ -412,13 +993,14 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                 removed = target.is_file()
                 if removed:
                     target.unlink()
-            self.send_json(HTTPStatus.OK, {"ok": True, "removed": removed})
+                meta = _load_and_reconcile_playlist(save_if_changed=True)
+            self.send_json(HTTPStatus.OK, {"ok": True, "removed": removed, "tracks": meta["tracks"]})
             return
 
         self.send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown endpoint"})
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8765) -> BGMSimServer:
+def create_server(host: str = "127.0.0.1", port: int = 16350) -> BGMSimServer:
     global ACTIVE_PORT
     MUSIC_DIR.mkdir(parents=True, exist_ok=True)
     with DB_LOCK:
@@ -430,7 +1012,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> BGMSimServer:
     return srv
 
 
-def run_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = False) -> None:
+def run_server(host: str = "127.0.0.1", port: int = 16350, open_browser: bool = False) -> None:
     srv = create_server(host=host, port=port)
     url = f"http://{host}:{ACTIVE_PORT}"
     print(f"BGMSimulation Server running at {url}")
@@ -451,7 +1033,7 @@ def run_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = F
 def main() -> int:
     parser = argparse.ArgumentParser(description="BGMSimulation Local Server")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8765")))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "16350")))
     parser.add_argument("--open", action="store_true", help="Open browser automatically")
     args = parser.parse_args()
     run_server(host=args.host, port=args.port, open_browser=args.open)

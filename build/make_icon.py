@@ -1,17 +1,28 @@
 """
-Generate a crisp multi-resolution RGBA .ico icon for BGMSimulation using Python stdlib only.
-Creates: assets/app_icon.ico (32x32, 64x64, 128x128 PNG-encoded ICO images).
+Generate crisp multi-resolution RGBA .ico and web PNG icons for BGMSimulation.
+Priority order:
+1. Master artwork (assets/app_icon.png) + Pillow -> web/assets/icons/icon-*.png + .ico
+2. Pre-rendered web/assets/icons/icon-*.png + Python stdlib only (CI safe, zero deps) -> .ico
+3. Procedural stdlib fallback renderer -> .ico
 """
 
 from __future__ import annotations
 
+import io
 import math
 import struct
 import zlib
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+MASTER_PNG = ROOT_DIR / "assets" / "app_icon.png"
 OUT_ICON = ROOT_DIR / "assets" / "app_icon.ico"
+WEB_FAVICON = ROOT_DIR / "web" / "favicon.ico"
+WEB_ICONS_DIR = ROOT_DIR / "web" / "assets" / "icons"
+
+ICO_SIZES = [16, 32, 48, 64, 128, 256]
+WEB_PNG_SIZES = [16, 32, 48, 64, 128, 192, 256, 512]
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def _png_chunk(tag: bytes, data: bytes) -> bytes:
@@ -110,15 +121,13 @@ def _render_icon(size: int) -> bytes:
     return _encode_png(size, size, buf)
 
 
-def build_ico() -> Path:
-    OUT_ICON.parent.mkdir(parents=True, exist_ok=True)
-    sizes = [32, 64, 128]
-    images = [_render_icon(sz) for sz in sizes]
-
-    header = struct.pack("<HHH", 0, 1, len(sizes))
-    offset = 6 + 16 * len(sizes)
+def _pack_ico(sized_pngs: list[tuple[int, bytes]]) -> bytes:
+    """Pack (size, png_bytes) pairs into a PNG-encoded multi-resolution ICO binary."""
+    header = struct.pack("<HHH", 0, 1, len(sized_pngs))
+    offset = 6 + 16 * len(sized_pngs)
     entries = bytearray()
-    for sz, png_bytes in zip(sizes, images):
+    chunks: list[bytes] = []
+    for sz, png_bytes in sized_pngs:
         w_byte = 0 if sz >= 256 else sz
         h_byte = 0 if sz >= 256 else sz
         entries.extend(
@@ -135,8 +144,61 @@ def build_ico() -> Path:
             )
         )
         offset += len(png_bytes)
+        chunks.append(png_bytes)
+    return header + bytes(entries) + b"".join(chunks)
 
-    OUT_ICON.write_bytes(header + bytes(entries) + b"".join(images))
+
+def _render_from_master_with_pillow() -> list[tuple[int, bytes]] | None:
+    if not MASTER_PNG.is_file():
+        return None
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+
+    WEB_ICONS_DIR.mkdir(parents=True, exist_ok=True)
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+    sized_map: dict[int, bytes] = {}
+
+    with Image.open(MASTER_PNG) as raw_img:
+        master = raw_img.convert("RGBA")
+        for sz in WEB_PNG_SIZES:
+            resized = master if master.size == (sz, sz) else master.resize((sz, sz), resample)
+            buf = io.BytesIO()
+            resized.save(buf, format="PNG", optimize=True)
+            png_bytes = buf.getvalue()
+            (WEB_ICONS_DIR / f"icon-{sz}.png").write_bytes(png_bytes)
+            sized_map[sz] = png_bytes
+
+    return [(sz, sized_map[sz]) for sz in ICO_SIZES]
+
+
+def _load_prerendered_pngs() -> list[tuple[int, bytes]] | None:
+    sized_pngs: list[tuple[int, bytes]] = []
+    for sz in ICO_SIZES:
+        p = WEB_ICONS_DIR / f"icon-{sz}.png"
+        if not p.is_file():
+            return None
+        data = p.read_bytes()
+        if not data.startswith(PNG_SIGNATURE):
+            return None
+        sized_pngs.append((sz, data))
+    return sized_pngs
+
+
+def build_ico() -> Path:
+    OUT_ICON.parent.mkdir(parents=True, exist_ok=True)
+    WEB_FAVICON.parent.mkdir(parents=True, exist_ok=True)
+
+    sized_pngs = _render_from_master_with_pillow()
+    if sized_pngs is None:
+        sized_pngs = _load_prerendered_pngs()
+    if sized_pngs is None:
+        sized_pngs = [(sz, _render_icon(sz)) for sz in (32, 64, 128)]
+
+    ico_bytes = _pack_ico(sized_pngs)
+    OUT_ICON.write_bytes(ico_bytes)
+    WEB_FAVICON.write_bytes(ico_bytes)
     return OUT_ICON
 
 
