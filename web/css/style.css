@@ -111,8 +111,12 @@ html, body {
 .btn-primary:hover { background: #0369a1; }
 .btn-primary.playing { background: #059669; border-color: #34d399; }
 .btn-suspend.suspended { background: #d97706; border-color: #fbbf24; color: #fff; font-weight: 700; animation: pulse 2s infinite; }
+.btn-eco.active { background: #0d4a4e; border-color: #2dd4bf; color: #ccfbf1; }
+.btn-eco.off { background: #2b1d1d; border-color: #f59e0b; color: #fde68a; }
 .btn-accent { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: #818cf8; color: #fff; font-weight: 600; }
 .btn-accent:hover { filter: brightness(1.1); }
+.btn-danger:hover:not(:disabled) { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .btn-rec.recording { background: #dc2626; border-color: #f87171; color: #fff; animation: pulse 1s infinite; }
 
 @keyframes pulse {
@@ -580,6 +584,41 @@ input[type="range"] {
 .track-row.playing { border-color: #e879f9; background: rgba(232, 121, 249, 0.1); }
 .track-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
 .track-meta { font-size: 10px; color: var(--muted); }
+
+/* User Scenes Manager */
+.user-scenes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.user-scene-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+.user-scene-row:hover { border-color: #3b5378; }
+.user-scene-row.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+.user-scene-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+}
+.user-scene-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
 
 @media (max-width: 1150px) {
   .workspace { grid-template-columns: 300px 1fr 290px; }

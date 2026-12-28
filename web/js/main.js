@@ -7,7 +7,13 @@
 import { computeEffectiveAcoustics } from './audio/acoustics.js';
 import { SpatialAudioEngine } from './audio/spatialEngine.js';
 import { StereoWavRecorder } from './audio/wavRecorder.js';
-import { addCustomSoundToDb, fetchCatalog, saveUserScene } from './data/dbClient.js';
+import {
+  addCustomSoundToDb,
+  deleteUserScene,
+  fetchCatalog,
+  renameUserScene,
+  saveUserScene,
+} from './data/dbClient.js';
 import { stepEmitterMotion } from './sim/motionEngine.js';
 import { BiomeEcologyEngine } from './sim/ecologyEngine.js';
 import {
@@ -92,11 +98,15 @@ const el = {
   statusLine: document.getElementById('statusLine'),
   btnPlay: document.getElementById('btnPlay'),
   btnPauseEngine: document.getElementById('btnPauseEngine'),
+  btnMinimizeTray: document.getElementById('btnMinimizeTray'),
   masterVol: document.getElementById('masterVol'),
   vuCanvas: document.getElementById('vuCanvas'),
   btnRecord: document.getElementById('btnRecord'),
   presetSelect: document.getElementById('presetSelect'),
   btnSaveScene: document.getElementById('btnSaveScene'),
+  btnRenameScene: document.getElementById('btnRenameScene'),
+  btnDeleteScene: document.getElementById('btnDeleteScene'),
+  userScenesManagerList: document.getElementById('userScenesManagerList'),
 
   btnRandFull: document.getElementById('btnRandFull'),
   btnRandEnv: document.getElementById('btnRandEnv'),
@@ -135,6 +145,7 @@ const el = {
   ecoActivityVal: document.getElementById('ecoActivityVal'),
   btnSeedBiome: document.getElementById('btnSeedBiome'),
   btnSpawnVisitor: document.getElementById('btnSpawnVisitor'),
+  btnClearVisitors: document.getElementById('btnClearVisitors'),
   ecoLogLine: document.getElementById('ecoLogLine'),
   statC: document.getElementById('statC'),
   statAbs: document.getElementById('statAbs'),
@@ -163,6 +174,7 @@ const el = {
   stageRange: document.getElementById('stageRange'),
   stageRangeVal: document.getElementById('stageRangeVal'),
   btnPauseMotion: document.getElementById('btnPauseMotion'),
+  btnToggleEcology: document.getElementById('btnToggleEcology'),
   btnClearEmitters: document.getElementById('btnClearEmitters'),
 
   activeEmittersList: document.getElementById('activeEmittersList'),
@@ -322,6 +334,140 @@ function populatePresetDropdown() {
       grp2.appendChild(opt);
     }
     el.presetSelect.appendChild(grp2);
+  }
+  renderUserScenesManager();
+  updateSceneActionButtons();
+}
+
+function getSelectedUserScene() {
+  const val = el.presetSelect?.value || '';
+  if (!val.startsWith('user:')) return null;
+  const id = val.slice(5);
+  return (state.catalog?.user_scenes || []).find((s) => s.id === id) || null;
+}
+
+function updateSceneActionButtons() {
+  const hasUserScene = Boolean(getSelectedUserScene());
+  if (el.btnRenameScene) el.btnRenameScene.disabled = !hasUserScene;
+  if (el.btnDeleteScene) el.btnDeleteScene.disabled = !hasUserScene;
+}
+
+function renderUserScenesManager() {
+  if (!el.userScenesManagerList) return;
+  const list = state.catalog?.user_scenes || [];
+  const activeVal = el.presetSelect?.value || state.presetValue || '';
+  el.userScenesManagerList.innerHTML = '';
+
+  if (list.length === 0) {
+    el.userScenesManagerList.innerHTML = '<div class="hint-sm">目前尚無儲存的使用者場景。</div>';
+    return;
+  }
+
+  for (const sc of list) {
+    const row = document.createElement('div');
+    row.className = `user-scene-row ${activeVal === `user:${sc.id}` ? 'active' : ''}`;
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'user-scene-name';
+    nameSpan.title = sc.name;
+    nameSpan.textContent = `💾 ${sc.name}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'user-scene-actions';
+
+    const btnRen = document.createElement('button');
+    btnRen.type = 'button';
+    btnRen.className = 'btn-tiny';
+    btnRen.title = '重新命名';
+    btnRen.textContent = '✏️';
+    btnRen.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleRenameUserScene(sc.id);
+    });
+
+    const btnDel = document.createElement('button');
+    btnDel.type = 'button';
+    btnDel.className = 'btn-tiny btn-del';
+    btnDel.title = '刪除場景';
+    btnDel.textContent = '✕';
+    btnDel.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleDeleteUserScene(sc.id);
+    });
+
+    actions.appendChild(btnRen);
+    actions.appendChild(btnDel);
+    row.appendChild(nameSpan);
+    row.appendChild(actions);
+
+    row.addEventListener('click', () => {
+      applySceneData(sc);
+      el.presetSelect.value = `user:${sc.id}`;
+      state.presetValue = `user:${sc.id}`;
+      renderUserScenesManager();
+      updateSceneActionButtons();
+      scheduleSaveLastState();
+      el.statusLine.textContent = `已載入儲存場景「${sc.name}」`;
+    });
+
+    el.userScenesManagerList.appendChild(row);
+  }
+}
+
+async function handleRenameUserScene(sceneId) {
+  const sc = (state.catalog?.user_scenes || []).find((s) => s.id === sceneId);
+  if (!sc) return;
+  const raw = prompt('請輸入新的場景名稱：', sc.name);
+  if (raw === null) return;
+  const nextName = raw.trim();
+  if (!nextName) {
+    alert('場景名稱不可為空白');
+    return;
+  }
+  if (nextName === sc.name) return;
+
+  try {
+    const prevSelected = el.presetSelect.value;
+    const res = await renameUserScene(sc.id, nextName);
+    const updated = res?.scene || { ...sc, name: nextName };
+    state.catalog.user_scenes = state.catalog.user_scenes.map((item) =>
+      item.id === sc.id ? { ...item, ...updated, name: nextName } : item
+    );
+    populatePresetDropdown();
+    if ([...el.presetSelect.options].some((o) => o.value === prevSelected)) {
+      el.presetSelect.value = prevSelected;
+    }
+    renderUserScenesManager();
+    updateSceneActionButtons();
+    scheduleSaveLastState();
+    el.statusLine.textContent = `✏️ 已將場景重新命名為「${nextName}」`;
+  } catch (err) {
+    alert(`改名失敗：${err?.message || err}`);
+  }
+}
+
+async function handleDeleteUserScene(sceneId) {
+  const sc = (state.catalog?.user_scenes || []).find((s) => s.id === sceneId);
+  if (!sc) return;
+  if (!confirm(`確定要刪除儲存場景「${sc.name}」嗎？此動作無法復原。`)) return;
+
+  try {
+    const wasSelected = el.presetSelect.value === `user:${sc.id}`;
+    await deleteUserScene(sc.id);
+    state.catalog.user_scenes = state.catalog.user_scenes.filter((item) => item.id !== sc.id);
+    populatePresetDropdown();
+    if (wasSelected) {
+      el.presetSelect.value = 'custom';
+      state.presetValue = 'custom';
+    } else if ([...el.presetSelect.options].some((o) => o.value === state.presetValue)) {
+      el.presetSelect.value = state.presetValue;
+    }
+    renderUserScenesManager();
+    updateSceneActionButtons();
+    scheduleSaveLastState();
+    el.statusLine.textContent = `🗑 已刪除儲存場景「${sc.name}」`;
+  } catch (err) {
+    alert(`刪除失敗：${err?.message || err}`);
   }
 }
 
@@ -677,6 +823,14 @@ function bindEvents() {
     }
   });
 
+  // Hide live window to Windows System Tray (keeps audio & Agent SSE running)
+  el.btnMinimizeTray?.addEventListener('click', async () => {
+    saveLastStateNow(false);
+    try {
+      await fetch('/api/window/hide', { method: 'POST' });
+    } catch (_) {}
+  });
+
   el.masterVol.addEventListener('input', () => {
     audio.setMasterVolume(Number(el.masterVol.value) / 100);
     scheduleSaveLastState();
@@ -716,6 +870,8 @@ function bindEvents() {
       const sc = state.catalog.user_scenes.find((x) => x.id === id);
       if (sc) applySceneData(sc);
     }
+    renderUserScenesManager();
+    updateSceneActionButtons();
     scheduleSaveLastState();
   });
 
@@ -729,9 +885,21 @@ function bindEvents() {
       populatePresetDropdown();
       el.presetSelect.value = `user:${res.scene.id}`;
       state.presetValue = `user:${res.scene.id}`;
+      renderUserScenesManager();
+      updateSceneActionButtons();
       el.statusLine.textContent = `已儲存場景「${name}」至資料庫`;
       scheduleSaveLastState();
     }
+  });
+
+  el.btnRenameScene?.addEventListener('click', () => {
+    const sc = getSelectedUserScene();
+    if (sc) handleRenameUserScene(sc.id);
+  });
+
+  el.btnDeleteScene?.addEventListener('click', () => {
+    const sc = getSelectedUserScene();
+    if (sc) handleDeleteUserScene(sc.id);
   });
 
   // Randomizers
@@ -884,13 +1052,11 @@ function bindEvents() {
   });
 
   el.ecoEnabled?.addEventListener('change', () => {
-    ecology.enabled = el.ecoEnabled.checked;
-    if (el.ecoLogLine) {
-      el.ecoLogLine.textContent = ecology.enabled
-        ? '🦋 野生動物動態造訪已啟用'
-        : '⏸️ 已停用新動物造訪（場上訪客將陸續離開）';
-    }
-    scheduleSaveLastState();
+    setEcologyAutoEnabled(el.ecoEnabled.checked, { notify: true });
+  });
+
+  el.btnToggleEcology?.addEventListener('click', () => {
+    setEcologyAutoEnabled(!ecology.enabled, { notify: true });
   });
 
   el.ecoActivity?.addEventListener('input', () => {
@@ -906,13 +1072,29 @@ function bindEvents() {
   });
 
   el.btnSpawnVisitor?.addEventListener('click', () => {
-    const spawned = ecology.spawnVisitorNow(state.currentEnv, state.emitters, state.soundMap);
+    const spawned = ecology.spawnVisitorNow(state.currentEnv, state.emitters, state.soundMap, { manual: true });
     if (spawned) {
       handleEcologyEvent({ type: 'arrived', emitter: spawned });
       syncAllAudio(false);
       refreshEmittersUI();
     } else if (el.ecoLogLine) {
       el.ecoLogLine.textContent = '目前地形沒有可用的訪客動物池';
+    }
+  });
+
+  el.btnClearVisitors?.addEventListener('click', () => {
+    const removed = ecology.clearVisitorsNow(state.emitters);
+    if (removed > 0) {
+      if (state.selectedEmitterId && !state.emitters.some((e) => e.instanceId === state.selectedEmitterId)) {
+        state.selectedEmitterId = state.emitters[0]?.instanceId || null;
+      }
+      syncAllAudio(false);
+      refreshEmittersUI();
+      scheduleSaveLastState();
+      if (el.ecoLogLine) el.ecoLogLine.textContent = `🚪 已立即移除 ${removed} 隻場上訪客動物`;
+      if (el.statusLine) el.statusLine.textContent = `🚪 已清除 ${removed} 隻自動來訪的訪客動物`;
+    } else if (el.ecoLogLine) {
+      el.ecoLogLine.textContent = '目前場上沒有自動來訪的訪客動物';
     }
   });
 
@@ -1612,6 +1794,7 @@ function applySavedLastState(saved) {
         el.ecoActivity.value = String(pct);
         if (el.ecoActivityVal) el.ecoActivityVal.textContent = `${pct}%`;
       }
+      syncEcologyToggleUI();
     }
 
     if (saved.music && typeof saved.music === 'object') {
@@ -1635,6 +1818,8 @@ function applySavedLastState(saved) {
       el.presetSelect.value = 'custom';
       state.presetValue = 'custom';
     }
+    renderUserScenesManager();
+    updateSceneActionButtons();
 
     ecology.resetTimer(state.currentEnv);
     refreshAllPanels();
@@ -1763,12 +1948,52 @@ async function resumeEngine({ autoResumeAudio = true } = {}) {
   pushAgentHeartbeat();
 }
 
+function syncEcologyToggleUI() {
+  const on = Boolean(ecology.enabled);
+  if (el.ecoEnabled) el.ecoEnabled.checked = on;
+  if (el.btnToggleEcology) {
+    el.btnToggleEcology.textContent = on ? '🦋 動物自動進出：開' : '🚫 動物自動進出：關';
+    el.btnToggleEcology.classList.toggle('active', on);
+    el.btnToggleEcology.classList.toggle('off', !on);
+    el.btnToggleEcology.title = on
+      ? '點擊關閉野生動物自動進出（停止新動物來訪並讓現有訪客離開）'
+      : '目前已關閉動物自動進出；點擊重新開啟野生動物隨機來訪與離開';
+  }
+}
+
+function setEcologyAutoEnabled(enabled, { notify = true } = {}) {
+  ecology.enabled = Boolean(enabled);
+  let dismissed = 0;
+  if (!ecology.enabled) {
+    dismissed = ecology.dismissAllVisitors(state.emitters);
+  } else {
+    ecology.resetTimer(state.currentEnv);
+  }
+  syncEcologyToggleUI();
+  if (notify) {
+    if (ecology.enabled) {
+      if (el.ecoLogLine) el.ecoLogLine.textContent = '🦋 已開啟野生動物自動進出（Poisson 隨機來訪與離開）';
+      if (el.statusLine) el.statusLine.textContent = '🦋 已開啟野生動物自動進出';
+    } else {
+      const msg =
+        dismissed > 0
+          ? `🚫 已關閉野生動物自動進出（場上 ${dismissed} 隻訪客將平順離開）`
+          : '🚫 已關閉野生動物自動進出（不會再有新動物自動進場）';
+      if (el.ecoLogLine) el.ecoLogLine.textContent = msg;
+      if (el.statusLine) el.statusLine.textContent = msg;
+    }
+  }
+  scheduleSaveLastState();
+  pushAgentHeartbeat();
+}
+
 function buildAgentStatusSnapshot() {
   const me = audio.getMusicEngine();
   const pb = me ? me.getPlaybackState() : null;
   return {
     engineSuspended: state.engineSuspended,
     audioRunning: Boolean(audio.ctx && audio.ctx.state === 'running'),
+    ecologyEnabled: Boolean(ecology.enabled),
     environmentId: state.environmentId,
     environmentName: state.currentEnv?.name || state.environmentId,
     presetValue: el.presetSelect?.value || state.presetValue || 'custom',
@@ -2088,6 +2313,9 @@ function applySystemProfile(profile) {
   if (el.sysDataDir) {
     el.sysDataDir.textContent = `資料目錄：${profile.dataDir || '--'}`;
   }
+  if (el.btnMinimizeTray) {
+    el.btnMinimizeTray.hidden = !profile.trayAvailable;
+  }
 }
 
 async function fetchAndApplySystemProfile() {
@@ -2142,12 +2370,15 @@ async function boot() {
         applySceneData(starter);
         el.presetSelect.value = `preset:${starter.id}`;
         state.presetValue = `preset:${starter.id}`;
+        renderUserScenesManager();
+        updateSceneActionButtons();
       } finally {
         isRestoringState = false;
       }
     }
   }
 
+  syncEcologyToggleUI();
   connectAgentBridge();
   lastTime = performance.now();
   rafId = requestAnimationFrame(loop);

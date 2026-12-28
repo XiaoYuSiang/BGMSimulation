@@ -62,6 +62,7 @@ def resolve_paths(portable: bool = False) -> dict[str, Path]:
         "config_path": data_root / "config.json",
         "logs_dir": data_root / "logs",
         "profile_dir": data_root / "browser_profile",
+        "icon_path": bundle_root / "assets" / "app_icon.ico",
     }
 
 

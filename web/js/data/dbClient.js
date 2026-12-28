@@ -60,6 +60,43 @@ export async function saveUserScene(scenePayload) {
   return { ok: true, scene: saved, fallback: true };
 }
 
+export async function renameUserScene(sceneId, newName) {
+  const cleanName = String(newName || '').trim();
+  if (!cleanName) {
+    throw new Error('場景名稱不可為空白');
+  }
+  try {
+    const res = await fetch(`/api/scenes/${encodeURIComponent(sceneId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: cleanName }),
+    });
+    if (res.ok) return await res.json();
+    let msg = '重新命名場景失敗';
+    try {
+      const errData = await res.json();
+      if (errData?.error) msg = errData.error;
+    } catch (_) {}
+    throw new Error(msg);
+  } catch (err) {
+    if (err instanceof TypeError) {
+      // Network error fallback to localStorage
+      const scenes = JSON.parse(localStorage.getItem(LOCAL_SCENES_KEY) || '[]');
+      let updated = null;
+      const next = scenes.map((s) => {
+        if (s.id === sceneId) {
+          updated = { ...s, name: cleanName, updatedAt: new Date().toISOString() };
+          return updated;
+        }
+        return s;
+      });
+      localStorage.setItem(LOCAL_SCENES_KEY, JSON.stringify(next));
+      return { ok: true, scene: updated || { id: sceneId, name: cleanName }, fallback: true };
+    }
+    throw err;
+  }
+}
+
 export async function deleteUserScene(sceneId) {
   try {
     const res = await fetch(`/api/scenes/${encodeURIComponent(sceneId)}`, { method: 'DELETE' });

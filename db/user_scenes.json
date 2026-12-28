@@ -1,6 +1,6 @@
 [
   {
-    "id": "scene_1797840619846",
+    "id": "scene_1798385421219",
     "name": "凝固的浪花",
     "environmentId": "siren_sea_grotto",
     "climate": {
@@ -66,9 +66,9 @@
       {
         "soundId": "whale_song",
         "pos": {
-          "x": -19.08,
-          "y": -1.39,
-          "z": -9.79
+          "x": -18.5,
+          "y": -1.42,
+          "z": -9.6
         },
         "volume": 0.42,
         "motion": {
@@ -77,24 +77,9 @@
           "radius": 16,
           "elevAmp": 0.4
         }
-      },
-      {
-        "soundId": "bat_echolocate",
-        "pos": {
-          "x": -1.2,
-          "y": 8.69,
-          "z": 10.64
-        },
-        "volume": 0.62,
-        "motion": {
-          "pattern": "figure_eight",
-          "speed": 9.5,
-          "radius": 9,
-          "elevAmp": 2.2
-        }
       }
     ],
-    "updatedAt": "2026-12-21T08:10:19+00:00"
+    "updatedAt": "2026-12-27T15:30:21+00:00"
   },
   {
     "id": "scene_1797840123366",
@@ -195,7 +180,7 @@
   },
   {
     "id": "scene_1797627314205",
-    "name": "礁岩海岸 上午4:55:13",
+    "name": "礁岩海岸",
     "environmentId": "rocky_coast",
     "climate": {
       "tempC": 20,
@@ -318,7 +303,7 @@
         }
       }
     ],
-    "updatedAt": "2026-12-18T20:55:14+00:00"
+    "updatedAt": "2026-12-27T15:29:45+00:00"
   },
   {
     "id": "scene_1797626810664",

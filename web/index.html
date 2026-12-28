@@ -27,6 +27,7 @@
       <div class="transport-group">
         <button id="btnPlay" class="btn btn-primary">▶ 啟動音訊引擎</button>
         <button id="btnPauseEngine" class="btn btn-suspend" title="暫停都卜勒計算、物體移動、生態模擬、60fps 動畫與音訊引擎以節省電腦資源">💤 暫停運行</button>
+        <button id="btnMinimizeTray" class="btn btn-sm" title="隱藏視窗至右下角系統匣（音訊與 Agent 服務持續在背景運行）" hidden>🔽 縮至系統匣</button>
         <label class="top-slider" title="總音量">
           <span>🔊</span>
           <input id="masterVol" type="range" min="0" max="130" value="85" />
@@ -38,6 +39,8 @@
       <div class="scene-actions">
         <select id="presetSelect" title="載入預設或已存場景"></select>
         <button id="btnSaveScene" class="btn">💾 儲存場景</button>
+        <button id="btnRenameScene" class="btn btn-sm" title="重新命名目前選取的使用者儲存場景" disabled>✏️ 改名</button>
+        <button id="btnDeleteScene" class="btn btn-sm btn-danger" title="刪除目前選取的使用者儲存場景" disabled>🗑 刪除</button>
       </div>
 
       <div class="random-bar">
@@ -108,6 +111,7 @@
               <div class="inline-actions">
                 <button id="btnSeedBiome" type="button" class="btn btn-sm">🌲 載入此地形常駐</button>
                 <button id="btnSpawnVisitor" type="button" class="btn btn-sm">🐾 立即來訪動物</button>
+                <button id="btnClearVisitors" type="button" class="btn btn-sm" title="立即移除場上所有自動來訪的野生動物">🚪 清除訪客</button>
               </div>
               <div id="ecoLogLine" class="hint-sm eco-log">生態引擎待機中：切換地形或等待動物自然造訪</div>
             </div>
@@ -195,6 +199,11 @@
                 <button type="submit" class="btn btn-primary btn-sm">+ 新增至資料庫</button>
               </form>
               <div id="dbFormStatus" class="hint-sm"></div>
+            </div>
+
+            <div class="insp-group">
+              <div class="insp-title">使用者儲存場景管理</div>
+              <div id="userScenesManagerList" class="user-scenes-list"></div>
             </div>
 
             <div class="insp-group">
@@ -289,6 +298,7 @@
             <b id="stageRangeVal">36m</b>
           </label>
           <button id="btnPauseMotion" class="btn btn-sm">⏸ 暫停移動</button>
+          <button id="btnToggleEcology" class="btn btn-sm btn-eco active" title="切換野生動物自動進出（Poisson 隨機來訪與離開）">🦋 動物自動進出：開</button>
           <button id="btnClearEmitters" class="btn btn-sm">🗑 清空舞台</button>
         </div>
 

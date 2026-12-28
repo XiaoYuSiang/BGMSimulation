@@ -54,8 +54,14 @@ AGENT_COMMAND_SEQ = 0
 AGENT_COMMAND_LOG: collections.deque[dict[str, Any]] = collections.deque(maxlen=120)
 AGENT_SUBSCRIBERS: set[queue.Queue[dict[str, Any]]] = set()
 AGENT_LIVE_STATE: dict[str, Any] = {"updatedAt": None, "state": None}
+WINDOW_CONTROLLER: Any = None
 ACTIVE_PORT = 16350
 MAX_LAST_STATE_BYTES = 1_000_000
+
+
+def register_window_controller(controller: Any) -> None:
+    global WINDOW_CONTROLLER
+    WINDOW_CONTROLLER = controller
 
 
 def _now_iso() -> str:
@@ -588,9 +594,23 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                         "scene": "POST /api/agent/scene",
                         "engine": "POST /api/agent/engine",
                         "command": "POST /api/agent/command",
+                        "windowStatus": "GET /api/window/status",
+                        "windowHide": "POST /api/window/hide",
+                        "windowShow": "POST /api/window/show",
                     },
                 },
             )
+            return
+
+        if parsed == "/api/window/status":
+            if WINDOW_CONTROLLER is not None:
+                st = WINDOW_CONTROLLER.get_status()
+                self.send_json(HTTPStatus.OK, {"ok": True, "trayAvailable": True, **st})
+            else:
+                self.send_json(
+                    HTTPStatus.OK,
+                    {"ok": True, "trayAvailable": False, "windowOpen": False, "visible": False},
+                )
             return
 
         if parsed == "/api/health":
@@ -600,8 +620,10 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                 HTTPStatus.OK,
                 {
                     "ok": True,
+                    "app": "BGMSimulation",
                     "version": system_config.APP_VERSION,
                     "frozen": system_config.is_frozen(),
+                    "trayAvailable": WINDOW_CONTROLLER is not None,
                     "counts": manifest.get("counts", {}),
                 },
             )
@@ -610,6 +632,7 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
         if parsed == "/api/system/profile":
             profile = system_config.load_or_create_config(RUNTIME_PATHS)
             profile["port"] = ACTIVE_PORT
+            profile["trayAvailable"] = WINDOW_CONTROLLER is not None
             self.send_json(HTTPStatus.OK, profile)
             return
 
@@ -796,6 +819,10 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                     if key in body:
                         payload[key] = body[key]
                 queued = _enqueue_agent_command("music.play", payload)
+                if queued["deliveredClients"] == 0 and WINDOW_CONTROLLER is not None and payload.get("wakeIfPaused", True):
+                    ensure_fn = getattr(WINDOW_CONTROLLER, "ensure_window_open", None)
+                    if callable(ensure_fn):
+                        threading.Thread(target=ensure_fn, daemon=True).start()
                 self.send_json(
                     HTTPStatus.OK,
                     {
@@ -807,6 +834,30 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                 )
             except Exception as exc:
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if parsed == "/api/window/hide":
+            if WINDOW_CONTROLLER is None:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": "System tray controller is not available"})
+                return
+            hidden = bool(WINDOW_CONTROLLER.hide_window())
+            self.send_json(HTTPStatus.OK, {"ok": True, "hidden": hidden})
+            return
+
+        if parsed == "/api/window/show":
+            if WINDOW_CONTROLLER is None:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": "System tray controller is not available"})
+                return
+            shown = bool(WINDOW_CONTROLLER.show_window())
+            self.send_json(HTTPStatus.OK, {"ok": True, "shown": shown})
+            return
+
+        if parsed == "/api/window/quit":
+            if WINDOW_CONTROLLER is None:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": "System tray controller is not available"})
+                return
+            self.send_json(HTTPStatus.OK, {"ok": True})
+            threading.Timer(0.15, WINDOW_CONTROLLER.request_quit).start()
             return
 
         if parsed in {
@@ -821,6 +872,15 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
                 body = self.read_optional_json_body()
                 action_suffix = parsed.rsplit("/", 1)[-1]
                 queued = _enqueue_agent_command(f"music.{action_suffix}", body)
+                if (
+                    action_suffix == "resume"
+                    and queued["deliveredClients"] == 0
+                    and WINDOW_CONTROLLER is not None
+                    and body.get("wakeIfPaused", True)
+                ):
+                    ensure_fn = getattr(WINDOW_CONTROLLER, "ensure_window_open", None)
+                    if callable(ensure_fn):
+                        threading.Thread(target=ensure_fn, daemon=True).start()
                 self.send_json(
                     HTTPStatus.OK,
                     {
@@ -957,6 +1017,48 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
 
         self.send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown endpoint"})
 
+    def do_PATCH(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlparse(self.path).path
+        if parsed.startswith("/api/scenes/"):
+            scene_id = urllib.parse.unquote(parsed[len("/api/scenes/") :]).strip("/")
+            if not scene_id:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Missing scene id"})
+                return
+            try:
+                body = self.read_json_body()
+                if not isinstance(body, dict):
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Expected JSON object body"})
+                    return
+                new_name = str(body.get("name") or "").strip()
+                if not new_name:
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Scene name cannot be empty"})
+                    return
+                with DB_LOCK:
+                    scenes = db_manager.load_json(db_manager.FILES["user_scenes"])
+                    if not isinstance(scenes, list):
+                        scenes = []
+                    updated_scene = None
+                    for s in scenes:
+                        if s.get("id") == scene_id:
+                            s["name"] = new_name
+                            s["updatedAt"] = _now_iso()
+                            updated_scene = s
+                            break
+                    if updated_scene is None:
+                        self.send_json(HTTPStatus.NOT_FOUND, {"error": f"Scene not found: {scene_id}"})
+                        return
+                    db_manager.save_json(db_manager.FILES["user_scenes"], scenes)
+                    manifest = db_manager.sync_sqlite()
+                self.send_json(
+                    HTTPStatus.OK,
+                    {"ok": True, "scene": updated_scene, "counts": manifest["counts"]},
+                )
+            except Exception as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        self.send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown endpoint"})
+
     def do_DELETE(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path).path
         if parsed == "/api/state/last":
@@ -973,14 +1075,19 @@ class BGMSimHandler(SimpleHTTPRequestHandler):
             if not scene_id:
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Missing scene id"})
                 return
+            counts = None
             with DB_LOCK:
                 scenes = db_manager.load_json(db_manager.FILES["user_scenes"])
                 new_scenes = [s for s in scenes if s.get("id") != scene_id]
                 removed = len(new_scenes) != len(scenes)
                 if removed:
                     db_manager.save_json(db_manager.FILES["user_scenes"], new_scenes)
-                    db_manager.sync_sqlite()
-            self.send_json(HTTPStatus.OK, {"ok": True, "removed": removed})
+                    manifest = db_manager.sync_sqlite()
+                    counts = manifest["counts"]
+            payload: dict[str, Any] = {"ok": True, "removed": removed}
+            if counts is not None:
+                payload["counts"] = counts
+            self.send_json(HTTPStatus.OK, payload)
             return
 
         if parsed.startswith("/api/music/"):

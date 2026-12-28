@@ -68,6 +68,8 @@ class TestBGMSimulation(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 html = resp.read().decode("utf-8")
                 self.assertIn("BGMSimulation", html)
+                self.assertIn("btnToggleEcology", html)
+                self.assertIn("btnClearVisitors", html)
 
             with urllib.request.urlopen(f"{base}/js/main.js") as resp:
                 self.assertEqual(resp.status, 200)
@@ -107,6 +109,47 @@ class TestBGMSimulation(unittest.TestCase):
             with urllib.request.urlopen(f"{base}/api/scenes") as resp:
                 scenes = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(any(s["id"] == "__test_scene_tmp__" for s in scenes))
+
+            # Rename scene (PATCH)
+            patch_req = urllib.request.Request(
+                f"{base}/api/scenes/__test_scene_tmp__",
+                data=json.dumps({"name": "Renamed Unit Test Scene"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="PATCH",
+            )
+            with urllib.request.urlopen(patch_req) as resp:
+                self.assertEqual(resp.status, 200)
+                patched = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(patched["ok"])
+                self.assertEqual(patched["scene"]["name"], "Renamed Unit Test Scene")
+
+            with urllib.request.urlopen(f"{base}/api/scenes") as resp:
+                scenes = json.loads(resp.read().decode("utf-8"))
+                found = [s for s in scenes if s["id"] == "__test_scene_tmp__"]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0]["name"], "Renamed Unit Test Scene")
+
+            # Rename blank name -> 400
+            bad_patch_req = urllib.request.Request(
+                f"{base}/api/scenes/__test_scene_tmp__",
+                data=json.dumps({"name": "   "}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="PATCH",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(bad_patch_req)
+            self.assertEqual(ctx.exception.code, 400)
+
+            # Rename missing scene -> 404
+            missing_patch_req = urllib.request.Request(
+                f"{base}/api/scenes/__does_not_exist__",
+                data=json.dumps({"name": "Nope"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="PATCH",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(missing_patch_req)
+            self.assertEqual(ctx.exception.code, 404)
 
             del_req = urllib.request.Request(f"{base}/api/scenes/__test_scene_tmp__", method="DELETE")
             with urllib.request.urlopen(del_req) as resp:
@@ -666,6 +709,85 @@ class TestBGMSimulation(unittest.TestCase):
                 playlist_path.write_bytes(playlist_backup)
             elif playlist_path.exists():
                 playlist_path.unlink()
+
+    def test_12_window_tray_api_and_module(self) -> None:
+        from core import win_tray
+
+        self.assertTrue(hasattr(win_tray, "WindowsTrayIcon"))
+        self.assertTrue(hasattr(win_tray, "find_app_window"))
+
+        class MockWindowController:
+            def __init__(self) -> None:
+                self.visible = True
+                self.window_open = True
+                self.hide_calls = 0
+                self.show_calls = 0
+
+            def hide_window(self) -> bool:
+                self.hide_calls += 1
+                self.visible = False
+                return True
+
+            def show_window(self) -> bool:
+                self.show_calls += 1
+                self.visible = True
+                self.window_open = True
+                return True
+
+            def get_status(self) -> dict:
+                return {"windowOpen": self.window_open, "visible": self.visible}
+
+            def request_quit(self) -> None:
+                pass
+
+        ctrl = MockWindowController()
+        server.register_window_controller(ctrl)
+
+        httpd = server.BGMSimServer(("127.0.0.1", 0), server.BGMSimHandler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        base = f"http://127.0.0.1:{port}"
+        try:
+            time.sleep(0.05)
+
+            with urllib.request.urlopen(f"{base}/") as resp:
+                html = resp.read().decode("utf-8")
+                self.assertIn("btnMinimizeTray", html)
+
+            with urllib.request.urlopen(f"{base}/api/health") as resp:
+                h = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(h.get("app"), "BGMSimulation")
+                self.assertTrue(h.get("trayAvailable"))
+
+            with urllib.request.urlopen(f"{base}/api/system/profile") as resp:
+                prof = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(prof.get("trayAvailable"))
+
+            with urllib.request.urlopen(f"{base}/api/window/status") as resp:
+                st = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(st.get("trayAvailable"))
+                self.assertTrue(st.get("visible"))
+
+            req_hide = urllib.request.Request(f"{base}/api/window/hide", data=b"{}", method="POST")
+            with urllib.request.urlopen(req_hide) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(res.get("ok"))
+                self.assertTrue(res.get("hidden"))
+            self.assertEqual(ctrl.hide_calls, 1)
+            self.assertFalse(ctrl.visible)
+
+            req_show = urllib.request.Request(f"{base}/api/window/show", data=b"{}", method="POST")
+            with urllib.request.urlopen(req_show) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(res.get("ok"))
+                self.assertTrue(res.get("shown"))
+            self.assertEqual(ctrl.show_calls, 1)
+            self.assertTrue(ctrl.visible)
+        finally:
+            server.register_window_controller(None)
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":

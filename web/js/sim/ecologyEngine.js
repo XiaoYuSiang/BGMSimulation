@@ -114,7 +114,7 @@ export class BiomeEcologyEngine {
   /**
    * Spawns a wildlife visitor from the terrain's visitorPool at the perimeter.
    */
-  spawnVisitorNow(envDef, emitters, soundMap) {
+  spawnVisitorNow(envDef, emitters, soundMap, { manual = false } = {}) {
     const eco = envDef?.biomeEcology;
     if (!eco || !Array.isArray(eco.visitorPool) || eco.visitorPool.length === 0) {
       return null;
@@ -157,6 +157,7 @@ export class BiomeEcologyEngine {
 
     const em = createEmitterFromDef(def, { pos: startPos, motion });
     em.ecoRole = 'visitor';
+    em.ecoManual = Boolean(manual);
     em.ecoState = 'arriving';
     em.ecoGain = 0.01;
     em.ecoFadeSec = 0;
@@ -166,6 +167,36 @@ export class BiomeEcologyEngine {
 
     emitters.push(em);
     return em;
+  }
+
+  /**
+   * Smoothly transitions all active visitors into departing state.
+   */
+  dismissAllVisitors(emitters) {
+    let count = 0;
+    for (const em of emitters) {
+      if (em.ecoRole === 'visitor' && em.ecoState !== 'departing') {
+        em.ecoState = 'departing';
+        em.ecoFadeSec = 0;
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  /**
+   * Immediately removes all visitor emitters from the stage.
+   */
+  clearVisitorsNow(emitters) {
+    let removed = 0;
+    for (let i = emitters.length - 1; i >= 0; i--) {
+      if (emitters[i].ecoRole === 'visitor') {
+        const em = emitters.splice(i, 1)[0];
+        if (em?.customAudioUrl) URL.revokeObjectURL(em.customAudioUrl);
+        removed += 1;
+      }
+    }
+    return removed;
   }
 
   /**
@@ -187,8 +218,8 @@ export class BiomeEcologyEngine {
 
       if (em.ecoRole !== 'visitor') continue;
 
-      // If dynamic ecology is disabled, smoothly ask active visitors to leave
-      if (!this.enabled && em.ecoState !== 'departing') {
+      // If dynamic ecology is disabled, smoothly ask auto-spawned visitors to leave
+      if (!this.enabled && !em.ecoManual && em.ecoState !== 'departing') {
         em.ecoState = 'departing';
         em.ecoFadeSec = 0;
       }

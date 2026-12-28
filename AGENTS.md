@@ -47,8 +47,9 @@ To minimize token/API consumption:
 
 | Path | Responsibility |
 | :--- | :--- |
-| `app_launcher.py` | Desktop App entry point (`BGMSimulation.exe` & source launch): resolves paths, runs hardware auto-config, starts local server on a free port, launches frameless Chromium/Edge `--app=` window (`--autoplay-policy=no-user-gesture-required` for hands-free Agent API playback), cleans up on exit. |
+| `app_launcher.py` | Desktop App entry point (`BGMSimulation.exe` & source launch): resolves paths, runs hardware auto-config, single-instance wake, starts local server, launches Chromium/Edge `--app=` window (`--autoplay-policy=no-user-gesture-required`), integrates Windows System Tray (close `X` shrinks to tray instead of quitting). |
 | `core/system_config.py` | Zero-dep hardware detector (OS, arch, CPU cores, physical RAM, browser binary), tier auto-selector (`high` / `balanced` / `lite`), portable/AppData path resolver (`sys._MEIPASS` vs source), and `find_free_port` (`SO_EXCLUSIVEADDRUSE`). |
+| `core/win_tray.py` | Zero-dep 64-bit-safe Win32 `ctypes` System Tray icon (`Shell_NotifyIconW`, balloon tips, context menu, `TaskbarCreated` recovery) and Chromium `--app=` window show/hide/close helpers. |
 | `server.py` | `BGMSimServer` (`ThreadingHTTPServer`, `allow_reuse_address = False`, `daemon_threads = True`, `Cache-Control: no-store`) serving `web/`, `/db/`, `/music/` (HTTP `206` Range streaming + `music/playlist.json` persistence), `/api/state/last`, and `/api/agent/*` SSE/REST bridge. |
 | `tools/db_manager.py` | Schema validator, SQLite (`db/bgmsim.sqlite`) + `db/manifest.json` syncer, low-token CLI query tool. |
 | `tools/fetch_bird_audio.py` | Polite Wikimedia Commons bird audio fetcher & `ffmpeg` normalizer (44.1 kHz mono 96 kbps MP3, strictly PD/CC0/CC BY/CC BY-SA, zero NC/ND). |
@@ -81,7 +82,7 @@ To minimize token/API consumption:
 - `GET /api/health` → `{ ok, version, frozen, counts }`
 - `GET /api/db/summary` → compact `db/manifest.json`
 - `GET /api/catalog` → `{ manifest, sound_objects, environments, weathers, presets, user_scenes }`
-- `GET /api/scenes` | `POST /api/scenes` | `DELETE /api/scenes/<id>`
+- `GET /api/scenes` | `POST /api/scenes` | `PATCH /api/scenes/<id>` (rename) | `DELETE /api/scenes/<id>`
 - `POST /api/catalog/sound` → validates & appends custom sound object to JSON + SQLite + manifest
 - `GET /api/system/profile` | `POST /api/system/config` (`{ "tierMode": "auto" | "high" | "balanced" | "lite" }`)
 
@@ -108,6 +109,7 @@ To minimize token/API consumption:
 - `POST /api/agent/scene` → `{ presetId? | userSceneId? | environmentId?, masterVolume?, tempC?, humidity?, wakeIfPaused? }`
 - `POST /api/agent/engine` → `{ action: "pause" | "resume" | "toggle" | "suspend" }`
 - `POST /api/agent/command` → generic `{ action, payload }`
+- `GET /api/window/status` | `POST /api/window/hide` | `POST /api/window/show` | `POST /api/window/quit` → Windows System Tray window control
 
 ---
 
@@ -145,7 +147,7 @@ To minimize token/API consumption:
 python tools/db_manager.py sync-sqlite
 python tools/db_manager.py validate
 
-# 2. Run all automated integration tests (must pass 11/11)
+# 2. Run all automated integration tests (must pass 12/12)
 python tests/test_db_and_server.py
 
 # 3. Launch headless server on a clean port for verification
