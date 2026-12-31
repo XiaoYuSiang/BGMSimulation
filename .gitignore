@@ -24,3 +24,10 @@ music/*
 Thumbs.db
 *.tmp
 *.log
+
+# Android Build & Generated Assets
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties

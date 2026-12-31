@@ -293,6 +293,121 @@ export class StageCanvas {
       const worldPos = this.screenToWorldGround(mx, my);
       this.cb.onDoubleClickEmpty(worldPos);
     });
+
+    // Touch support for Android / mobile screens
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+
+    this.canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const rect = this.canvas.getBoundingClientRect();
+        const mx = touch.clientX - rect.left;
+        const my = touch.clientY - rect.top;
+        const state = this._latestState;
+        if (!state) return;
+
+        let hit = null;
+        for (let i = state.emitters.length - 1; i >= 0; i--) {
+          const em = state.emitters[i];
+          const p = this.project(em.pos);
+          if (Math.hypot(mx - p.sx, my - p.sy) <= 26) {
+            hit = em;
+            break;
+          }
+        }
+
+        if (hit) {
+          e.preventDefault();
+          this.cb.onSelect(hit.instanceId);
+          this.cb.onDragEmitterState?.(hit.instanceId, true);
+          this.dragTarget = {
+            type: 'emitter',
+            id: hit.instanceId,
+            lastX: mx,
+            lastY: my,
+            adjustY: false,
+          };
+          return;
+        }
+
+        if (state.musicSpeaker?.enabled) {
+          const mp = this.project(state.musicSpeaker.pos);
+          if (Math.hypot(mx - mp.sx, my - mp.sy) <= 28) {
+            e.preventDefault();
+            this.dragTarget = {
+              type: 'musicSpeaker',
+              lastX: mx,
+              lastY: my,
+              adjustY: false,
+            };
+            return;
+          }
+        }
+
+        const lp = this.project(state.listenerPos);
+        if (Math.hypot(mx - lp.sx, my - lp.sy) <= 42) {
+          e.preventDefault();
+          this.dragTarget = { type: 'listener', cx: lp.sx, cy: lp.sy };
+          return;
+        }
+
+        // Double-tap empty space to add random emitter
+        const now = performance.now();
+        if (now - lastTapTime < 320 && Math.hypot(mx - lastTapX, my - lastTapY) < 28) {
+          e.preventDefault();
+          lastTapTime = 0;
+          const worldPos = this.screenToWorldGround(mx, my);
+          this.cb.onDoubleClickEmpty(worldPos);
+        } else {
+          lastTapTime = now;
+          lastTapX = mx;
+          lastTapY = my;
+          this.cb.onSelect(null);
+        }
+      },
+      { passive: false }
+    );
+
+    this.canvas.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!this.dragTarget || e.touches.length !== 1) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        const rect = this.canvas.getBoundingClientRect();
+        const mx = touch.clientX - rect.left;
+        const my = touch.clientY - rect.top;
+
+        if (this.dragTarget.type === 'emitter') {
+          const dxPx = mx - this.dragTarget.lastX;
+          const dyPx = my - this.dragTarget.lastY;
+          this.dragTarget.lastX = mx;
+          this.dragTarget.lastY = my;
+          const { dx, dz } = this.unprojectDelta(dxPx, dyPx);
+          this.cb.onMoveEmitter(this.dragTarget.id, { dx, dy: 0, dz });
+        } else if (this.dragTarget.type === 'musicSpeaker') {
+          const dxPx = mx - this.dragTarget.lastX;
+          const dyPx = my - this.dragTarget.lastY;
+          this.dragTarget.lastX = mx;
+          this.dragTarget.lastY = my;
+          const { dx, dz } = this.unprojectDelta(dxPx, dyPx);
+          this.cb.onMoveMusicSpeaker?.({ dx, dy: 0, dz });
+        } else if (this.dragTarget.type === 'listener') {
+          const dx = mx - this.dragTarget.cx;
+          const dy = my - this.dragTarget.cy;
+          const yawDeg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+          this.cb.onMoveListenerYaw(Math.round(yawDeg));
+        }
+      },
+      { passive: false }
+    );
+
+    this.canvas.addEventListener('touchend', endDrag);
+    this.canvas.addEventListener('touchcancel', endDrag);
   }
 
   render(state, dt) {

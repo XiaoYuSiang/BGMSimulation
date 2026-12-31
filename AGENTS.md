@@ -70,8 +70,9 @@ To minimize token/API consumption:
 | `web/js/sim/randomizer.js` | Full-scene, environment-only, weather/climate-only, biome-matched, chaos, and position-shuffle generators. |
 | `web/js/ui/` | `stageCanvas.js` (Top-Down X-Z & 3D Isometric X-Y-Z canvas + weather FX + draggable emitters/`🎵 音樂音箱` + static `renderSuspendedOverlay()`), `irCanvas.js` (3-band IR decay & L/R VU meters), `panels.js` (library/terrain/weather/inspector + per-emitter custom audio mounting). |
 | `build/` | `make_icon.py` (generates multi-size `app_icon.ico`, `web/favicon.ico`, and PNG icons) & `build_app.py` (PyInstaller `--onefile` packager). |
+| `android/` | Standalone offline Android APK project (Kotlin + AndroidX WebView + `WebViewAssetLoader` + Android 14+ `MediaPlaybackService` + `WebAppBridge`, `minSdk 29` / `targetSdk 35`) + `sync_web_assets.py`. |
 | `setup_and_run.bat`, `start.bat`, `setup_and_run.sh` | Cross-platform one-click auto-setup + hardware-configured App launch. |
-| `.github/workflows/release.yml` | CI test matrix (Windows + Ubuntu) + automated multi-OS release builds on `v*` tags. |
+| `.github/workflows/release.yml`, `android.yml` | CI test matrix (Windows + Ubuntu) + automated desktop release builds + automated Android APK builds (`BGMSimulation-android.apk`). |
 | `tests/test_db_and_server.py` | Automated integration test suite (**11/11** tests covering DB validation, manifest size, SQLite sync, scene API, Range 206 streaming, bird MP3s, emoji safety, cetaceans/vehicles, ecology, app icons, new environments, last-state persistence, `playlist.json`, and Agent API). |
 
 ---

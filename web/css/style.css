@@ -392,6 +392,7 @@ input[type="range"] {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 .stage-footer {
   display: flex;
@@ -620,6 +621,82 @@ input[type="range"] {
   flex-shrink: 0;
 }
 
+.mobile-nav {
+  display: none;
+}
+
 @media (max-width: 1150px) {
   .workspace { grid-template-columns: 300px 1fr 290px; }
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .topbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .brand-logo { width: 28px; height: 28px; }
+  .brand-title { font-size: 13.5px; }
+  .brand-tag, .brand-sub, #vuCanvas, .random-bar { display: none; }
+  .transport-group, .scene-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .scene-actions select { flex: 1; min-width: 110px; }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar-left, .stage-column, .sidebar-right {
+    display: none;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border-right: none;
+    border-left: none;
+  }
+  body[data-mobile-view="stage"] .stage-column,
+  body:not([data-mobile-view]) .stage-column {
+    display: flex;
+  }
+  body[data-mobile-view="library"] .sidebar-left {
+    display: flex;
+  }
+  body[data-mobile-view="inspector"] .sidebar-right {
+    display: flex;
+  }
+  .stage-footer { display: none; }
+  .stage-toolbar {
+    padding: 5px 8px;
+    gap: 5px;
+  }
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+  .mobile-nav-btn {
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-nav-btn.active {
+    background: #0c4a6e;
+    border-color: var(--accent);
+    color: #fff;
+  }
 }

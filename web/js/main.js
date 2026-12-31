@@ -9,9 +9,15 @@ import { SpatialAudioEngine } from './audio/spatialEngine.js';
 import { StereoWavRecorder } from './audio/wavRecorder.js';
 import {
   addCustomSoundToDb,
+  deleteServerMusicTrack,
   deleteUserScene,
   fetchCatalog,
+  fetchMusicPlaylist,
+  isAndroidApp,
+  loadLastState,
+  persistMusicLastTrack,
   renameUserScene,
+  saveLastState,
   saveUserScene,
 } from './data/dbClient.js';
 import { stepEmitterMotion } from './sim/motionEngine.js';
@@ -88,10 +94,14 @@ const state = {
 };
 
 let rafId = null;
+let bgTimerId = null;
+let lastVisualRenderMs = 0;
 let saveStateTimer = null;
 let lastHandledAgentCmdId = 0;
 let agentEventSource = null;
 let isRestoringState = false;
+const isMobileDevice =
+  isAndroidApp() || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
 
 // DOM References
 const el = {
@@ -212,10 +222,14 @@ const el = {
   btnMusicToggle: document.getElementById('btnMusicToggle'),
   btnMusicNext: document.getElementById('btnMusicNext'),
   btnMusicLoop: document.getElementById('btnMusicLoop'),
+  btnAndroidPickMusic: document.getElementById('btnAndroidPickMusic'),
+  lblLocalMusic: document.getElementById('lblLocalMusic'),
+  lblUploadMusic: document.getElementById('lblUploadMusic'),
   localMusicFiles: document.getElementById('localMusicFiles'),
   uploadMusicFiles: document.getElementById('uploadMusicFiles'),
   btnRefreshServerMusic: document.getElementById('btnRefreshServerMusic'),
   musicPlaylist: document.getElementById('musicPlaylist'),
+  mobileNav: document.getElementById('mobileNav'),
 };
 
 const stage = new StageCanvas(document.getElementById('stageCanvas'), {
@@ -1323,18 +1337,10 @@ async function refreshAudioInputDevices() {
 
 async function refreshServerMusicList() {
   try {
-    let serverTracks = [];
-    let serverLastTrack = null;
-    const res = await fetch('/api/music/playlist', { cache: 'no-store' });
-    if (res.ok) {
-      const meta = await res.json();
-      serverTracks = Array.isArray(meta?.tracks) ? meta.tracks : [];
-      serverLastTrack = meta?.lastTrackName || null;
-    } else {
-      const fallback = await fetch('/api/music/list', { cache: 'no-store' });
-      if (!fallback.ok) return;
-      serverTracks = await fallback.json();
-    }
+    const meta = await fetchMusicPlaylist();
+    if (!meta) return;
+    const serverTracks = Array.isArray(meta?.tracks) ? meta.tracks : [];
+    const serverLastTrack = meta?.lastTrackName || null;
 
     const prevName =
       state.music.currentTrackIndex >= 0 ? state.music.playlist[state.music.currentTrackIndex]?.name : null;
@@ -1367,19 +1373,15 @@ async function refreshServerMusicList() {
 }
 
 async function persistServerPlaylistLastTrack(trackName) {
-  try {
-    await fetch('/api/music/playlist', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lastTrackName: trackName || null }),
-    });
-  } catch (_) {}
+  await persistMusicLastTrack(trackName);
 }
 
 function renderMusicPlaylist() {
   el.musicPlaylist.innerHTML = '';
   if (state.music.playlist.length === 0) {
-    el.musicPlaylist.innerHTML = '<div class="hint-sm">music/ 資料夾目前無音樂，可點擊上方「開啟本地音樂」或「上傳至伺服器」。</div>';
+    el.musicPlaylist.innerHTML = isAndroidApp()
+      ? '<div class="hint-sm">尚未匯入手機音樂，請點擊上方「📱 匯入手機音樂」。</div>'
+      : '<div class="hint-sm">music/ 資料夾目前無音樂，可點擊上方「開啟本地音樂」或「上傳至伺服器」。</div>';
     return;
   }
   state.music.playlist.forEach((tr, idx) => {
@@ -1389,14 +1391,14 @@ function renderMusicPlaylist() {
     row.innerHTML = `
       <span class="track-name" title="${tr.name}">${tr.source === 'server' ? '💿' : '📂'} ${tr.name}</span>
       <span class="track-meta">${mb}</span>
-      ${tr.source === 'server' ? '<button type="button" class="btn-tiny btn-del" title="從伺服器刪除">✕</button>' : ''}
+      ${tr.source === 'server' ? '<button type="button" class="btn-tiny btn-del" title="刪除">✕</button>' : ''}
     `;
     row.addEventListener('click', () => playPlaylistIndex(idx));
     const delBtn = row.querySelector('.btn-del');
     if (delBtn) {
       delBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        await fetch(`/api/music/${encodeURIComponent(tr.name)}`, { method: 'DELETE' });
+        await deleteServerMusicTrack(tr.name);
         if (state.music.currentTrackIndex === idx) state.music.currentTrackIndex = -1;
         if (state.music.lastTrackName === tr.name) state.music.lastTrackName = null;
         await refreshServerMusicList();
@@ -1611,6 +1613,12 @@ function bindMusicDeckEvents() {
   });
 
   el.btnRefreshServerMusic.addEventListener('click', refreshServerMusicList);
+
+  el.btnAndroidPickMusic?.addEventListener('click', () => {
+    try {
+      window.BGMSimAndroid?.pickMusicFiles?.();
+    } catch (_) {}
+  });
 }
 
 function serializeLastState() {
@@ -1684,20 +1692,7 @@ function saveLastStateNow(useBeacon = false) {
     clearTimeout(saveStateTimer);
     saveStateTimer = null;
   }
-  const payload = JSON.stringify(serializeLastState());
-  if (useBeacon && navigator.sendBeacon) {
-    try {
-      const blob = new Blob([payload], { type: 'application/json' });
-      navigator.sendBeacon('/api/state/last', blob);
-      return;
-    } catch (_) {}
-  }
-  fetch('/api/state/last', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: payload,
-    keepalive: true,
-  }).catch(() => {});
+  saveLastState(serializeLastState(), useBeacon);
 }
 
 function applySavedLastState(saved) {
@@ -1885,6 +1880,7 @@ function applyMusicConfigPatch(cfg) {
 async function suspendEngine(reason = '') {
   if (state.engineSuspended) return;
   state.engineSuspended = true;
+  stopBackgroundAudioLoop();
   if (rafId !== null) {
     cancelAnimationFrame(rafId);
     rafId = null;
@@ -2018,11 +2014,29 @@ function buildAgentStatusSnapshot() {
 }
 
 function pushAgentHeartbeat() {
+  const snapshot = buildAgentStatusSnapshot();
+  notifyAndroidPlaybackState(snapshot);
+  if (isAndroidApp()) return;
   fetch('/api/agent/heartbeat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildAgentStatusSnapshot()),
+    body: JSON.stringify(snapshot),
   }).catch(() => {});
+}
+
+function notifyAndroidPlaybackState(snapshot = null) {
+  if (!isAndroidApp()) return;
+  try {
+    const snap = snapshot || buildAgentStatusSnapshot();
+    window.BGMSimAndroid?.onPlaybackStateChanged?.(
+      JSON.stringify({
+        playing: Boolean(snap.audioRunning && !snap.engineSuspended),
+        suspended: Boolean(snap.engineSuspended),
+        envName: snap.environmentName || 'BGMSimulation',
+        musicTitle: snap.music?.playing ? snap.music.title : '',
+      })
+    );
+  } catch (_) {}
 }
 
 async function handleAgentCommand(cmd) {
@@ -2228,15 +2242,7 @@ function exportCurrentSceneObject(name) {
   };
 }
 
-let lastTime = performance.now();
-function loop(now) {
-  if (state.engineSuspended) {
-    rafId = null;
-    return;
-  }
-  const dt = (now - lastTime) / 1000;
-  lastTime = now;
-
+function stepSimulationAndAudio(dt) {
   stepEmitterMotion(state.emitters, dt, state.motionPaused);
 
   if (!state.motionPaused && state.currentEnv) {
@@ -2246,7 +2252,7 @@ function loop(now) {
         state.selectedEmitterId = state.emitters[0]?.instanceId || null;
       }
       audio.syncEmitters(state.emitters, state.soundMap);
-      refreshEmittersUI();
+      if (!document.hidden) refreshEmittersUI();
     }
   }
 
@@ -2258,36 +2264,78 @@ function loop(now) {
   }
 
   audio.updateFrame(state.emitters, state.listenerPos, state.listenerVel, state.tempC, state.humidity, weatherHfBonus);
+}
 
-  stage.render(
-    {
-      emitters: state.emitters,
-      selectedEmitterId: state.selectedEmitterId,
-      listenerPos: state.listenerPos,
-      listenerYaw: state.listenerYaw,
-      currentEnv: state.currentEnv,
-      weathers: state.weathers,
-      musicSpeaker: {
-        enabled: state.music.mode === 'spatial3d',
-        pos: state.music.speakerPos,
-        active: Boolean(audio.getMusicEngine()?.getStatus().active),
+function stopBackgroundAudioLoop() {
+  if (bgTimerId !== null) {
+    clearInterval(bgTimerId);
+    bgTimerId = null;
+  }
+}
+
+function startBackgroundAudioLoop() {
+  if (bgTimerId !== null || state.engineSuspended) return;
+  let lastBg = performance.now();
+  bgTimerId = setInterval(() => {
+    if (state.engineSuspended || !document.hidden) {
+      stopBackgroundAudioLoop();
+      return;
+    }
+    const now = performance.now();
+    const dt = Math.min(0.5, (now - lastBg) / 1000);
+    lastBg = now;
+    stepSimulationAndAudio(dt);
+  }, 250);
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  if (state.engineSuspended || document.hidden) {
+    rafId = null;
+    if (!state.engineSuspended && document.hidden) {
+      startBackgroundAudioLoop();
+    }
+    return;
+  }
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+
+  stepSimulationAndAudio(dt);
+
+  // On mobile, cap canvas/VU rendering at ~30fps to cut GPU battery drain in half
+  const shouldRenderVisual = !isMobileDevice || now - lastVisualRenderMs >= 32;
+  if (shouldRenderVisual) {
+    lastVisualRenderMs = now;
+    stage.render(
+      {
+        emitters: state.emitters,
+        selectedEmitterId: state.selectedEmitterId,
+        listenerPos: state.listenerPos,
+        listenerYaw: state.listenerYaw,
+        currentEnv: state.currentEnv,
+        weathers: state.weathers,
+        musicSpeaker: {
+          enabled: state.music.mode === 'spatial3d',
+          pos: state.music.speakerPos,
+          active: Boolean(audio.getMusicEngine()?.getStatus().active),
+        },
       },
-    },
-    dt
-  );
+      dt
+    );
 
-  drawStereoVu(el.vuCanvas, audio.getStereoLevels());
-  if (audio.getMusicEngine()) {
-    updateMusicStatusUI();
-  }
+    drawStereoVu(el.vuCanvas, audio.getStereoLevels());
+    if (audio.getMusicEngine()) {
+      updateMusicStatusUI();
+    }
 
-  if (state.selectedEmitterId) {
-    const sel = state.emitters.find((e) => e.instanceId === state.selectedEmitterId);
-    if (sel) updateLiveInspectorTelemetry(el.selectedInspector, sel);
-  }
+    if (state.selectedEmitterId) {
+      const sel = state.emitters.find((e) => e.instanceId === state.selectedEmitterId);
+      if (sel) updateLiveInspectorTelemetry(el.selectedInspector, sel);
+    }
 
-  if (recorder.isRecording) {
-    el.btnRecord.textContent = `⏹ 停止並匯出 ${Math.floor(recorder.getElapsedSeconds())}s`;
+    if (recorder.isRecording) {
+      el.btnRecord.textContent = `⏹ 停止並匯出 ${Math.floor(recorder.getElapsedSeconds())}s`;
+    }
   }
 
   rafId = requestAnimationFrame(loop);
@@ -2319,6 +2367,16 @@ function applySystemProfile(profile) {
 }
 
 async function fetchAndApplySystemProfile() {
+  if (isAndroidApp()) {
+    try {
+      const raw = window.BGMSimAndroid.getDeviceProfile?.();
+      if (raw) {
+        const profile = JSON.parse(raw);
+        applySystemProfile(profile);
+      }
+    } catch (_) {}
+    return;
+  }
   try {
     const res = await fetch('/api/system/profile', { cache: 'no-store' });
     if (!res.ok) return;
@@ -2330,34 +2388,100 @@ async function fetchAndApplySystemProfile() {
   } catch (_) {}
 }
 
+function setupMobileAndAndroidShell() {
+  document.body.dataset.mobileView = 'stage';
+  el.mobileNav?.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const view = btn.dataset.view || 'stage';
+      document.body.dataset.mobileView = view;
+      el.mobileNav.querySelectorAll('.mobile-nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      if (view === 'stage') {
+        requestAnimationFrame(() => stage.resize?.());
+      }
+    });
+  });
+
+  if (!isAndroidApp()) return;
+
+  // Adapt desktop-only controls for Android WebView APK
+  if (el.btnAndroidPickMusic) el.btnAndroidPickMusic.hidden = false;
+  if (el.lblUploadMusic) el.lblUploadMusic.hidden = true;
+  if (el.btnCaptureDisplay) el.btnCaptureDisplay.hidden = true;
+  if (el.btnCaptureDevice) el.btnCaptureDevice.hidden = true;
+  if (el.btnMinimizeTray) el.btnMinimizeTray.hidden = true;
+  if (el.agentBridgeStatus) el.agentBridgeStatus.textContent = 'Android 獨立離線版（支援鎖屏背景播放與系統媒體通知）';
+
+  window.__bgmsimOnAndroidMusicUpdated = async () => {
+    await refreshServerMusicList();
+    updateMusicStatusUI();
+    scheduleSaveLastState();
+  };
+
+  window.__bgmsimControl = {
+    togglePlay: async () => {
+      if (state.engineSuspended) {
+        await resumeEngine({ autoResumeAudio: true });
+      } else if (audio.ctx && audio.ctx.state === 'running') {
+        await suspendEngine('鎖屏通知暫停');
+      } else {
+        el.btnPlay.click();
+      }
+    },
+    pauseAll: async () => {
+      await suspendEngine('鎖屏通知暫停');
+    },
+    resumeAll: async () => {
+      if (state.engineSuspended) {
+        await resumeEngine({ autoResumeAudio: true });
+      } else {
+        await ensureAudioReady();
+        pushAgentHeartbeat();
+      }
+    },
+    nextTrack: async () => playRelativeTrack(1),
+    prevTrack: async () => playRelativeTrack(-1),
+  };
+}
+
 async function boot() {
   state.catalog = await fetchCatalog();
   rebuildCatalogMaps();
   bindEvents();
+  setupMobileAndAndroidShell();
   refreshAudioInputDevices();
   await refreshServerMusicList();
   fetchAndApplySystemProfile();
 
-  // Save session automatically on close / tab hide
+  // Save session automatically on close / tab hide + switch to 0fps background mode when screen off
   window.addEventListener('pagehide', () => saveLastStateNow(true));
   window.addEventListener('beforeunload', () => saveLastStateNow(true));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
+    if (document.hidden) {
       saveLastStateNow(true);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (!state.engineSuspended) {
+        startBackgroundAudioLoop();
+      }
+    } else {
+      stopBackgroundAudioLoop();
+      if (!state.engineSuspended && rafId === null) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
     }
   });
 
   // Restore last saved session as default; fallback to curated starter preset
   let restored = false;
   try {
-    const res = await fetch('/api/state/last', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.exists && data?.state) {
-        restored = applySavedLastState(data.state);
-        if (restored && el.statusLine) {
-          el.statusLine.textContent = `已自動恢復上次記錄：${state.currentEnv?.name || state.environmentId}（點擊啟動音訊引擎開始聆聽）`;
-        }
+    const data = await loadLastState();
+    if (data?.exists && data?.state) {
+      restored = applySavedLastState(data.state);
+      if (restored && el.statusLine) {
+        el.statusLine.textContent = `已自動恢復上次記錄：${state.currentEnv?.name || state.environmentId}（點擊啟動音訊引擎開始聆聽）`;
       }
     }
   } catch (_) {}
@@ -2379,7 +2503,9 @@ async function boot() {
   }
 
   syncEcologyToggleUI();
-  connectAgentBridge();
+  if (!isAndroidApp()) {
+    connectAgentBridge();
+  }
   lastTime = performance.now();
   rafId = requestAnimationFrame(loop);
 }

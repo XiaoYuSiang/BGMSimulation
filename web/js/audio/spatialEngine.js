@@ -54,7 +54,11 @@ export class SpatialAudioEngine {
     this.dopplerScale = 1.0;
     this.envBedEnabled = false;
     this.envBedGain = 1.0;
-    this.irMaxDurationSec = 5.2;
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (Boolean(window.BGMSimAndroid) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || ''));
+    this.isMobile = isMobile;
+    this.irMaxDurationSec = isMobile ? 2.4 : 5.2;
 
     this.onThunderFlash = null;
     this.onEmitterPulse = null;
@@ -70,7 +74,7 @@ export class SpatialAudioEngine {
     }
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+    this.ctx = new AudioCtx({ latencyHint: this.isMobile ? 'playback' : 'interactive' });
     this.noiseBuffers = createSharedNoiseBuffers(this.ctx);
 
     this.dryBus = this.ctx.createGain();

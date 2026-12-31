@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>BGMSimulation — 3D 雙聲道立體聲環境音模擬工作室</title>
   <meta name="theme-color" content="#0f1724" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -270,8 +270,9 @@
                 <button id="btnMusicLoop" type="button" class="btn btn-sm" title="單曲循環">🔁 循環</button>
               </div>
               <div class="inline-actions">
-                <label class="btn btn-sm file-btn">📂 開啟本地音樂<input id="localMusicFiles" type="file" accept="audio/*" multiple hidden /></label>
-                <label class="btn btn-sm file-btn">⬆️ 上傳至伺服器<input id="uploadMusicFiles" type="file" accept="audio/*" multiple hidden /></label>
+                <button id="btnAndroidPickMusic" type="button" class="btn btn-primary btn-sm" hidden>📱 匯入手機音樂</button>
+                <label class="btn btn-sm file-btn" id="lblLocalMusic">📂 開啟本地音樂<input id="localMusicFiles" type="file" accept="audio/*" multiple hidden /></label>
+                <label class="btn btn-sm file-btn" id="lblUploadMusic">⬆️ 上傳至伺服器<input id="uploadMusicFiles" type="file" accept="audio/*" multiple hidden /></label>
                 <button id="btnRefreshServerMusic" type="button" class="btn btn-sm" title="重新掃描 music/ 資料夾">🔄</button>
               </div>
               <div id="musicPlaylist" class="music-playlist"></div>
@@ -333,6 +334,13 @@
         </div>
       </aside>
     </main>
+
+    <!-- Mobile Portrait Bottom Navigation (visible <= 860px) -->
+    <nav class="mobile-nav" id="mobileNav" aria-label="行動版分區切換">
+      <button type="button" class="mobile-nav-btn active" data-view="stage">📡 3D 舞台</button>
+      <button type="button" class="mobile-nav-btn" data-view="library">🎛️ 音效與設定</button>
+      <button type="button" class="mobile-nav-btn" data-view="inspector">🎚️ 場上物件</button>
+    </nav>
   </div>
 
   <script type="module" src="/js/main.js"></script>

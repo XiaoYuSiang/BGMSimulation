@@ -21,6 +21,15 @@
   ./setup_and_run.sh
   ```
 
+### 方式三：Android 手機獨立離線版（APK，支援 Android 10–15+ / Zenfone 9 Android 14）
+本專案內建完整 Android 原生外殼專案（[`android/`](android/)，`minSdk 29` / `targetSdk 35`），無需在手機安裝 Python，完全離線內含全部 109 音效、26 種實地鳥鳴、18 地形與 12 天氣：
+- **鎖屏背景播放與能耗優化**：採 Android 14+ 前景媒體服務（`FOREGROUND_SERVICE_MEDIA_PLAYBACK` + 鎖屏通知控制列）、行動端 `latencyHint: 'playback'`、`irMaxDurationSec = 2.4s`、前景 30fps 節流，以及**鎖屏後自動 0fps 停繪 Canvas**。
+- **取得 APK**：推送至 GitHub 後，前往倉庫的 **Actions → Build Android APK** 下載最新 Artifact `BGMSimulation-Android-APK`（`BGMSimulation-android.apk`）直接安裝；或在有 JDK 17 + Android SDK 的本機執行：
+  ```bash
+  python android/sync_web_assets.py
+  cd android && gradle assembleDebug
+  ```
+
 ---
 
 ## 核心功能一覽
