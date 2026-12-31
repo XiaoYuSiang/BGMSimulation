@@ -2837,11 +2837,15 @@ export function createSoundVoice(audioCtx, noiseBuffers, soundDef, targetNode, o
 
   return {
     setDoppler(ratio) {
-      dopplerRatio = clamp(ratio, 0.45, 2.25);
+      const next = clamp(ratio, 0.45, 2.25);
+      if (Math.abs(next - dopplerRatio) <= 0.0015) return;
+      dopplerRatio = next;
       applyPitchModulation();
     },
     setPitchOffset(semitones) {
-      pitchOffsetSemi = clamp(semitones, -12, 12);
+      const next = clamp(semitones, -12, 12);
+      if (Math.abs(next - pitchOffsetSemi) <= 0.01) return;
+      pitchOffsetSemi = next;
       applyPitchModulation();
     },
     setDensity(mult) {

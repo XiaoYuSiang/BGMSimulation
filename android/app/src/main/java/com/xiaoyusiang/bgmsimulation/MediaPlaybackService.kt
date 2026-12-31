@@ -8,6 +8,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -38,6 +41,8 @@ class MediaPlaybackService : Service() {
 
     private var mediaSession: MediaSessionCompat? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var audioManager: AudioManager? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
     private var isPlaying = false
     private var currentEnvName = "BGMSimulation"
     private var currentMusicTitle = ""
@@ -45,6 +50,7 @@ class MediaPlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
         val session = MediaSessionCompat(this, "BGMSimulationSession")
         session.setCallback(object : MediaSessionCompat.Callback() {
@@ -80,6 +86,7 @@ class MediaPlaybackService : Service() {
             }
             ACTION_STOP_SERVICE -> {
                 commandListener?.invoke("pauseAll")
+                abandonAudioFocus()
                 releaseWakeLock()
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -91,6 +98,7 @@ class MediaPlaybackService : Service() {
                 currentMusicTitle = intent.getStringExtra(EXTRA_MUSIC_TITLE) ?: ""
 
                 if (isPlaying) {
+                    requestAudioFocus()
                     acquireWakeLock()
                     updateMediaSessionState()
                     val notif = buildNotification()
@@ -101,6 +109,7 @@ class MediaPlaybackService : Service() {
                     }
                     ServiceCompat.startForeground(this, NOTIF_ID, notif, fgsType)
                 } else {
+                    abandonAudioFocus()
                     releaseWakeLock()
                     updateMediaSessionState()
                     ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -110,6 +119,36 @@ class MediaPlaybackService : Service() {
             }
         }
         return START_STICKY
+    }
+
+    private fun requestAudioFocus() {
+        val am = audioManager ?: return
+        if (audioFocusRequest != null) return
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(attrs)
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener { change ->
+                if (change == AudioManager.AUDIOFOCUS_LOSS) {
+                    commandListener?.invoke("pauseAll")
+                }
+            }
+            .build()
+        audioFocusRequest = req
+        am.requestAudioFocus(req)
+    }
+
+    private fun abandonAudioFocus() {
+        val am = audioManager ?: return
+        val req = audioFocusRequest ?: return
+        try {
+            am.abandonAudioFocusRequest(req)
+        } catch (_: Exception) {
+        }
+        audioFocusRequest = null
     }
 
     private fun acquireWakeLock() {
@@ -239,6 +278,7 @@ class MediaPlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        abandonAudioFocus()
         releaseWakeLock()
         mediaSession?.isActive = false
         mediaSession?.release()

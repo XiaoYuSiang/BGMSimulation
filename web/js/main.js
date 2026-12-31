@@ -96,6 +96,7 @@ const state = {
 let rafId = null;
 let bgTimerId = null;
 let lastVisualRenderMs = 0;
+let lastUiSyncMs = 0;
 let saveStateTimer = null;
 let lastHandledAgentCmdId = 0;
 let agentEventSource = null;
@@ -2297,42 +2298,50 @@ function loop(now) {
     }
     return;
   }
-  const dt = (now - lastTime) / 1000;
+
+  // On mobile, throttle simulation + canvas loop to ~25Hz to avoid competing with Web Audio thread
+  if (isMobileDevice && now - lastVisualRenderMs < 40) {
+    rafId = requestAnimationFrame(loop);
+    return;
+  }
+  const dt = Math.min(0.15, (now - lastTime) / 1000);
   lastTime = now;
+  lastVisualRenderMs = now;
 
   stepSimulationAndAudio(dt);
 
-  // On mobile, cap canvas/VU rendering at ~30fps to cut GPU battery drain in half
-  const shouldRenderVisual = !isMobileDevice || now - lastVisualRenderMs >= 32;
-  if (shouldRenderVisual) {
-    lastVisualRenderMs = now;
-    stage.render(
-      {
-        emitters: state.emitters,
-        selectedEmitterId: state.selectedEmitterId,
-        listenerPos: state.listenerPos,
-        listenerYaw: state.listenerYaw,
-        currentEnv: state.currentEnv,
-        weathers: state.weathers,
-        musicSpeaker: {
-          enabled: state.music.mode === 'spatial3d',
-          pos: state.music.speakerPos,
-          active: Boolean(audio.getMusicEngine()?.getStatus().active),
-        },
+  stage.render(
+    {
+      emitters: state.emitters,
+      selectedEmitterId: state.selectedEmitterId,
+      listenerPos: state.listenerPos,
+      listenerYaw: state.listenerYaw,
+      currentEnv: state.currentEnv,
+      weathers: state.weathers,
+      musicSpeaker: {
+        enabled: state.music.mode === 'spatial3d',
+        pos: state.music.speakerPos,
+        active: Boolean(audio.getMusicEngine()?.getStatus().active),
       },
-      dt
-    );
+    },
+    dt
+  );
 
+  // Skip VU meter FFT analysis when hidden on mobile portrait layout
+  if (!isMobileDevice) {
     drawStereoVu(el.vuCanvas, audio.getStereoLevels());
+  }
+
+  // Throttle DOM updates to ~4Hz (250ms) to keep main thread light for smooth audio
+  if (now - lastUiSyncMs >= 250) {
+    lastUiSyncMs = now;
     if (audio.getMusicEngine()) {
       updateMusicStatusUI();
     }
-
     if (state.selectedEmitterId) {
       const sel = state.emitters.find((e) => e.instanceId === state.selectedEmitterId);
       if (sel) updateLiveInspectorTelemetry(el.selectedInspector, sel);
     }
-
     if (recorder.isRecording) {
       el.btnRecord.textContent = `⏹ 停止並匯出 ${Math.floor(recorder.getElapsedSeconds())}s`;
     }
@@ -2503,6 +2512,9 @@ async function boot() {
   }
 
   syncEcologyToggleUI();
+  if (el.panningModel) {
+    el.panningModel.value = audio.panningModel;
+  }
   if (!isAndroidApp()) {
     connectAgentBridge();
   }

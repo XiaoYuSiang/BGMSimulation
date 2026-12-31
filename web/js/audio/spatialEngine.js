@@ -47,18 +47,23 @@ export class SpatialAudioEngine {
     this.emitterNodes = new Map(); // instanceId -> { voice, gain, airFilter, panner, revSend }
     this.lastIrSummary = null;
     this._irTimer = null;
+    this._convCleanupTimer = null;
+    this._reverbConnectedA = false;
+    this._reverbConnectedB = false;
+    this._vuBufL = null;
+    this._vuBufR = null;
 
-    this.panningModel = 'HRTF';
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (Boolean(window.BGMSimAndroid) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || ''));
+    this.isMobile = isMobile;
+    this.panningModel = isMobile ? 'equalpower' : 'HRTF';
     this.masterVolume = 0.85;
     this.reverbMixScale = 1.0;
     this.dopplerScale = 1.0;
     this.envBedEnabled = false;
     this.envBedGain = 1.0;
-    const isMobile =
-      typeof window !== 'undefined' &&
-      (Boolean(window.BGMSimAndroid) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || ''));
-    this.isMobile = isMobile;
-    this.irMaxDurationSec = isMobile ? 2.4 : 5.2;
+    this.irMaxDurationSec = isMobile ? 1.6 : 5.2;
 
     this.onThunderFlash = null;
     this.onEmitterPulse = null;
@@ -89,8 +94,10 @@ export class SpatialAudioEngine {
     this.convGainA.gain.value = 1.0;
     this.convGainB.gain.value = 0.0;
 
+    // Steady-state single convolver connection (B is connected only during crossfade)
     this.reverbSend.connect(this.convolverA);
-    this.reverbSend.connect(this.convolverB);
+    this._reverbConnectedA = true;
+    this._reverbConnectedB = false;
     this.convolverA.connect(this.convGainA);
     this.convolverB.connect(this.convGainB);
     this.convGainA.connect(this.wetBus);
@@ -118,6 +125,8 @@ export class SpatialAudioEngine {
     this.analyserR = this.ctx.createAnalyser();
     this.analyserL.fftSize = 256;
     this.analyserR.fftSize = 256;
+    this._vuBufL = new Float32Array(this.analyserL.fftSize);
+    this._vuBufR = new Float32Array(this.analyserR.fftSize);
     this.limiter.connect(this.splitter);
     this.splitter.connect(this.analyserL, 0);
     this.splitter.connect(this.analyserR, 1);
@@ -216,7 +225,7 @@ export class SpatialAudioEngine {
 
   setPerformanceConfig({ irMaxDurationSec } = {}) {
     if (irMaxDurationSec !== undefined) {
-      this.irMaxDurationSec = clamp(Number(irMaxDurationSec) || 5.2, 1.5, 5.5);
+      this.irMaxDurationSec = clamp(Number(irMaxDurationSec) || 5.2, 1.0, 5.5);
     }
   }
 
@@ -282,16 +291,45 @@ export class SpatialAudioEngine {
       this.lastIrSummary = summary;
       const now = this.ctx.currentTime;
 
+      if (this._convCleanupTimer) {
+        clearTimeout(this._convCleanupTimer);
+        this._convCleanupTimer = null;
+      }
+
       if (this.activeConv === 'A') {
+        if (!this._reverbConnectedB) {
+          this.reverbSend.connect(this.convolverB);
+          this._reverbConnectedB = true;
+        }
         this.convolverB.buffer = buffer;
         this.convGainA.gain.setTargetAtTime(0.0, now, 0.06);
         this.convGainB.gain.setTargetAtTime(1.0, now, 0.06);
         this.activeConv = 'B';
+        this._convCleanupTimer = setTimeout(() => {
+          this._convCleanupTimer = null;
+          if (this.activeConv === 'B' && this._reverbConnectedA) {
+            try { this.reverbSend.disconnect(this.convolverA); } catch (_) {}
+            this._reverbConnectedA = false;
+            this.convolverA.buffer = null;
+          }
+        }, 450);
       } else {
+        if (!this._reverbConnectedA) {
+          this.reverbSend.connect(this.convolverA);
+          this._reverbConnectedA = true;
+        }
         this.convolverA.buffer = buffer;
         this.convGainB.gain.setTargetAtTime(0.0, now, 0.06);
         this.convGainA.gain.setTargetAtTime(1.0, now, 0.06);
         this.activeConv = 'A';
+        this._convCleanupTimer = setTimeout(() => {
+          this._convCleanupTimer = null;
+          if (this.activeConv === 'A' && this._reverbConnectedB) {
+            try { this.reverbSend.disconnect(this.convolverB); } catch (_) {}
+            this._reverbConnectedB = false;
+            this.convolverB.buffer = null;
+          }
+        }, 450);
       }
 
       const targetWet = clamp(summary.effective.wetMix * this.reverbMixScale, 0, 1.35);
@@ -396,7 +434,14 @@ export class SpatialAudioEngine {
         (strength) => this.onEmitterPulse && this.onEmitterPulse(em.instanceId, strength)
       );
 
-      this.emitterNodes.set(em.instanceId, { voice, gain, airFilter, panner, revSend });
+      this.emitterNodes.set(em.instanceId, {
+        voice,
+        gain,
+        airFilter,
+        panner,
+        revSend,
+        last: { gain: -1, x: NaN, y: NaN, z: NaN, cutoff: -1 },
+      });
     }
   }
 
@@ -428,24 +473,42 @@ export class SpatialAudioEngine {
       const node = this.emitterNodes.get(em.instanceId);
       if (!node || !this.ctx) continue;
 
-      // Mute / Solo logic + Linear pass & Ecology fade envelopes
+      // Mute / Solo logic + Linear pass & Ecology fade envelopes (dirty-checked)
       const audible = !em.muted && (!anySolo || em.solo);
       const passEnv = em.passGain !== undefined ? em.passGain : 1.0;
       const ecoEnv = em.ecoGain !== undefined ? em.ecoGain : 1.0;
       const targetGain = audible ? em.volume * passEnv * ecoEnv : 0;
-      node.gain.gain.setTargetAtTime(targetGain, now, 0.03);
+      const last = node.last;
 
-      // 3D Position
-      if (node.panner.positionX) {
-        node.panner.positionX.setTargetAtTime(em.pos.x, now, 0.02);
-        node.panner.positionY.setTargetAtTime(em.pos.y, now, 0.02);
-        node.panner.positionZ.setTargetAtTime(em.pos.z, now, 0.02);
-      } else {
-        node.panner.setPosition(em.pos.x, em.pos.y, em.pos.z);
+      if (Math.abs(targetGain - last.gain) > 0.002) {
+        node.gain.gain.setTargetAtTime(targetGain, now, 0.03);
+        last.gain = targetGain;
       }
 
-      // Climate air absorption LPF
-      node.airFilter.frequency.setTargetAtTime(airCutoff, now, 0.04);
+      // 3D Position (dirty-checked to avoid per-frame AudioParam spam on static/slow emitters)
+      if (
+        Number.isNaN(last.x) ||
+        Math.abs(em.pos.x - last.x) > 0.02 ||
+        Math.abs(em.pos.y - last.y) > 0.02 ||
+        Math.abs(em.pos.z - last.z) > 0.02
+      ) {
+        if (node.panner.positionX) {
+          node.panner.positionX.setTargetAtTime(em.pos.x, now, 0.02);
+          node.panner.positionY.setTargetAtTime(em.pos.y, now, 0.02);
+          node.panner.positionZ.setTargetAtTime(em.pos.z, now, 0.02);
+        } else {
+          node.panner.setPosition(em.pos.x, em.pos.y, em.pos.z);
+        }
+        last.x = em.pos.x;
+        last.y = em.pos.y;
+        last.z = em.pos.z;
+      }
+
+      // Climate air absorption LPF (dirty-checked)
+      if (Math.abs(airCutoff - last.cutoff) > 25) {
+        node.airFilter.frequency.setTargetAtTime(airCutoff, now, 0.04);
+        last.cutoff = airCutoff;
+      }
 
       // Real-time Doppler + user pitch/density offsets
       node.voice.setDoppler(doppler.ratio);
@@ -462,8 +525,12 @@ export class SpatialAudioEngine {
     if (!this.analyserL || !this.analyserR || !this.isRunning) {
       return { rmsL: 0, rmsR: 0, peakL: 0, peakR: 0 };
     }
-    const bufL = new Float32Array(this.analyserL.fftSize);
-    const bufR = new Float32Array(this.analyserR.fftSize);
+    if (!this._vuBufL || this._vuBufL.length !== this.analyserL.fftSize) {
+      this._vuBufL = new Float32Array(this.analyserL.fftSize);
+      this._vuBufR = new Float32Array(this.analyserR.fftSize);
+    }
+    const bufL = this._vuBufL;
+    const bufR = this._vuBufR;
     this.analyserL.getFloatTimeDomainData(bufL);
     this.analyserR.getFloatTimeDomainData(bufR);
 

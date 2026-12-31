@@ -178,7 +178,7 @@ export function generateTerrainImpulseResponse(audioCtx, envAcoustics, tempC, hu
   const eff = computeEffectiveAcoustics(envAcoustics, tempC, humidityPct, weatherState);
   const sampleRate = audioCtx.sampleRate;
   const maxRt60 = Math.max(eff.rt60Low, eff.rt60Mid, eff.rt60High);
-  const durationSec = clamp(maxRt60 * 1.25 + eff.preDelayMs / 1000, 0.45, clamp(maxDurationSec || 5.2, 1.5, 5.5));
+  const durationSec = clamp(maxRt60 * 1.25 + eff.preDelayMs / 1000, 0.45, clamp(maxDurationSec || 5.2, 1.0, 5.5));
   const length = Math.floor(sampleRate * durationSec);
 
   const buffer = audioCtx.createBuffer(2, length, sampleRate);
@@ -205,6 +205,13 @@ export function generateTerrainImpulseResponse(audioCtx, envAcoustics, tempC, hu
   const decayLow = -6.907755 / Math.max(0.08, eff.rt60Low);
   const decayMid = -6.907755 / Math.max(0.06, eff.rt60Mid);
   const decayHigh = -6.907755 / Math.max(0.04, eff.rt60High);
+  const mulLow = Math.exp(decayLow / sampleRate);
+  const mulMid = Math.exp(decayMid / sampleRate);
+  const mulHigh = Math.exp(decayHigh / sampleRate);
+  const fadeSamples = Math.max(1, sampleRate * 0.015);
+  let envL = 0.45;
+  let envM = 0.42;
+  let envH = 0.32;
 
   let lpL = 0, lpR = 0;
   let midL = 0, midR = 0;
@@ -224,12 +231,8 @@ export function generateTerrainImpulseResponse(audioCtx, envAcoustics, tempC, hu
   };
 
   for (let i = preDelaySamples; i < length; i++) {
-    const t = (i - preDelaySamples) / sampleRate;
-    const fadeIn = Math.min(1, (i - preDelaySamples) / (sampleRate * 0.015));
-
-    const envL = Math.exp(decayLow * t) * 0.45;
-    const envM = Math.exp(decayMid * t) * 0.42;
-    const envH = Math.exp(decayHigh * t) * 0.32;
+    const offset = i - preDelaySamples;
+    const fadeIn = offset < fadeSamples ? offset / fadeSamples : 1;
 
     const nL = nextRandL();
     const nR = nextRandR();
@@ -246,6 +249,10 @@ export function generateTerrainImpulseResponse(audioCtx, envAcoustics, tempC, hu
 
     left[i] += fadeIn * diffusionScale * (lpL * envL + bandMidL * envM + bandHighL * envH);
     right[i] += fadeIn * diffusionScale * (lpR * envL + bandMidR * envM + bandHighR * envH);
+
+    envL *= mulLow;
+    envM *= mulMid;
+    envH *= mulHigh;
   }
 
   // RMS normalization for consistent loudness across short meadows and long caves

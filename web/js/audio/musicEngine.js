@@ -60,6 +60,8 @@ export class MusicReverbEngine {
     this.dryLevel = 0.85;
     this.reverbSendLevel = 0.7;
     this.wetOnly = false;
+    this._lastCutoff = -1;
+    this._lastPos = null;
 
     // Source 1: Embedded Media Element
     this.audioEl = new Audio();
@@ -332,16 +334,27 @@ export class MusicReverbEngine {
       const dz = this.speakerPos.z - listenerPos.z;
       dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-      if (this.panner3d.positionX) {
-        this.panner3d.positionX.setTargetAtTime(this.speakerPos.x, now, 0.02);
-        this.panner3d.positionY.setTargetAtTime(this.speakerPos.y, now, 0.02);
-        this.panner3d.positionZ.setTargetAtTime(this.speakerPos.z, now, 0.02);
-      } else {
-        this.panner3d.setPosition(this.speakerPos.x, this.speakerPos.y, this.speakerPos.z);
+      if (
+        !this._lastPos ||
+        Math.abs(this.speakerPos.x - this._lastPos.x) > 0.02 ||
+        Math.abs(this.speakerPos.y - this._lastPos.y) > 0.02 ||
+        Math.abs(this.speakerPos.z - this._lastPos.z) > 0.02
+      ) {
+        if (this.panner3d.positionX) {
+          this.panner3d.positionX.setTargetAtTime(this.speakerPos.x, now, 0.02);
+          this.panner3d.positionY.setTargetAtTime(this.speakerPos.y, now, 0.02);
+          this.panner3d.positionZ.setTargetAtTime(this.speakerPos.z, now, 0.02);
+        } else {
+          this.panner3d.setPosition(this.speakerPos.x, this.speakerPos.y, this.speakerPos.z);
+        }
+        this._lastPos = { x: this.speakerPos.x, y: this.speakerPos.y, z: this.speakerPos.z };
       }
     }
 
     const cutoff = computeDistanceAirCutoffHz(dist, tempC, humidityPct, weatherHfBonus);
-    this.airFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+    if (Math.abs(cutoff - this._lastCutoff) > 25) {
+      this.airFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+      this._lastCutoff = cutoff;
+    }
   }
 }

@@ -35,7 +35,7 @@ class WebAppBridge(
         val cores = Runtime.getRuntime().availableProcessors()
 
         val root = JSONObject()
-        root.put("version", "1.0.0-android")
+        root.put("version", "1.1.1-android")
         root.put("tierMode", "auto")
         root.put("tier", "balanced")
         root.put("trayAvailable", false)
@@ -49,10 +49,10 @@ class WebAppBridge(
         root.put("hardware", hw)
 
         val settings = JSONObject()
-        settings.put("label", "Android 行動省電平衡")
+        settings.put("label", "Android 行動流暢省電")
         settings.put("canvasDprCap", 1.5)
-        settings.put("weatherParticleScale", 0.65)
-        settings.put("irMaxDurationSec", 2.4)
+        settings.put("weatherParticleScale", 0.5)
+        settings.put("irMaxDurationSec", 1.6)
         root.put("settings", settings)
         return root.toString()
     }
